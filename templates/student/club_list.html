@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Clubs{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Clubs</h1></div>
+{% if clubs %}
+<ul class="cards">
+  {% for club in clubs %}
+  <li class="card">
+    <h2><a href="{% url 'club_detail' club.club_id %}">{{ club.name }}</a></h2>
+    <p class="meta">{{ club.category_name }}</p>
+    <p>{{ club.description|default:"No description yet."|truncatechars:140 }}</p>
+    {% if club.own_membership_status %}<p>{% include "partials/badge.html" with value=club.own_membership_status %}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<div class="empty"><p>No active clubs yet.</p></div>{% endif %}
+{% endblock %}

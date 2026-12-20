@@ -1,0 +1,2 @@
+<p class="small">{% if item.places_left > 0 %}<strong>{{ item.places_left }}</strong> of {{ item.capacity }} places left{% else %}<strong>Full</strong>, {{ item.capacity }} places taken{% endif %}</p>
+<div class="seats {% if item.places_left <= 0 %}full{% endif %}" aria-hidden="true"><span style="width:{% widthratio item.confirmed_count item.capacity 100 %}%"></span></div>

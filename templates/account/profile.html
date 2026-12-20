@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Profile</h1><p>Your role is set by an administrator and cannot be changed here.</p></div>{% include "partials/badge.html" with value=profile.role %}</div>
+
+<section class="panel">
+  <h2>Account details</h2>
+  <form data-validate class="form" method="post" action="{% url 'profile' %}">
+    {% csrf_token %}
+    <div class="field">
+      <label for="name">Full name</label>
+      <input id="name" name="name" value="{{ profile.name }}" maxlength="100" autocomplete="name" required>
+      <p class="field-error" data-field="name">{{ errors.name }}</p>
+    </div>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" value="{{ profile.email }}" maxlength="254" autocomplete="email" required>
+      <p class="field-error" data-field="email">{{ errors.email }}</p>
+    </div>
+    <div class="field"><label for="profile_password">Current password</label><input id="profile_password" name="current_password" type="password" autocomplete="current-password" required><p class="hint">Confirm your identity before changing account details.</p></div>
+    <div><button class="btn btn-primary" type="submit">Save changes</button></div>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Change password</h2>
+  <form data-validate class="form" method="post" action="{% url 'password_change' %}">
+    {% csrf_token %}
+    <div class="field">
+      <label for="current_password">Current password</label>
+      <input id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+      <p class="field-error" data-field="current_password">{{ errors.current_password }}</p>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="new_password">New password</label>
+        <input id="new_password" name="new_password" type="password" minlength="10" autocomplete="new-password" required>
+        <p class="field-error" data-field="new_password">{{ errors.new_password }}</p>
+      </div>
+      <div class="field">
+        <label for="confirm_password">Repeat new password</label>
+        <input id="confirm_password" name="confirm_password" type="password" minlength="10" autocomplete="new-password" required>
+        <p class="field-error" data-field="confirm_password">{{ errors.confirm_password }}</p>
+      </div>
+    </div>
+    <div><button class="btn btn-primary" type="submit">Change password</button></div>
+  </form>
+</section>
+{% endblock %}

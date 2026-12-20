@@ -1,0 +1,28 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Student Club Management{% endblock %} - Student Club Management</title>
+  <link rel="stylesheet" href="{% static 'ui/css/main.css' %}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="{% url 'home' %}">Student Club Management</a>
+    {% if current_user %}
+    <div class="who">
+      <span>{{ current_user.name }}</span>
+      {% include "partials/badge.html" with value=current_user.role %}
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="btn btn-link">Log out</button></form>
+    </div>
+    {% endif %}
+  </header>
+  {% if current_user %}{% include "partials/navigation.html" %}{% endif %}
+  <main id="main" class="wrap">
+    {% include "partials/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{% static 'ui/js/ui.js' %}" defer></script>
+</body>
+</html>
