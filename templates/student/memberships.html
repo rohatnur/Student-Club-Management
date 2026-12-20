@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}My memberships{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My memberships</h1><p>Your applications and club memberships.</p></div></div>
+{% if memberships %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Club</th><th>Role</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+  <tbody>
+  {% for m in memberships %}
+    <tr>
+      <td data-label="Club"><a href="{% url 'club_detail' m.club_id %}">{{ m.club_name }}</a></td>
+      <td data-label="Role">{{ m.membership_role|capfirst }}</td>
+      <td data-label="Status">{% include "partials/badge.html" with value=m.status %}</td>
+      <td data-label="Date">{{ m.joined_at|date:"j M Y"|default:"-" }}</td>
+      <td data-label="Action">
+        {% if m.status == 'pending' %}
+          <form method="post" action="{% url 'membership_withdraw' m.membership_id %}" data-confirm="Withdraw your application?">{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Withdraw</button></form>
+        {% elif m.membership_role == 'member' and m.status != 'approved' and m.club.status == 'active' %}
+          <form method="post" action="{% url 'membership_apply' m.club_id %}">{% csrf_token %}<button class="btn btn-small" type="submit">Apply again</button></form>
+        {% else %}<span class="muted">-</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="empty">You have not applied to any club yet. <a href="{% url 'club_list' %}">Browse clubs</a></div>
+{% endif %}
+{% endblock %}
