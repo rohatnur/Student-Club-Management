@@ -129,7 +129,7 @@ class ScreenTests(unittest.TestCase):
             self.login(account)
             for name,args in pages+[("club_list",[]),("club_detail",[self.club.pk]),("event_list",[]),("event_detail",[self.event.pk]),("profile",[])]:
                 self.ok(self.get(name,args))
-            for url in ("/reports/memberships/", "/registrations/", "/announcements/", "/attendance/"):
+            for url in ("/reports/memberships/", "/announcements/", "/attendance/"):
                 self.assertEqual(self.client.get(url).status_code,404)
 
     def test_seeded_event_capacity_and_delete_guard(self):

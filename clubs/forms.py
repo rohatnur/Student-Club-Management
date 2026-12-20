@@ -90,3 +90,16 @@ class EventForm(forms.Form):
         super().__init__(*args, **kwargs)
         if club_queryset is not None:
             self.fields["club"].queryset = club_queryset
+
+
+class RegistrationCreateForm(forms.Form):
+    user_id = forms.ModelChoiceField(queryset=User.objects.filter(role="student"))
+
+
+class RegistrationStatusForm(forms.Form):
+    status = forms.ChoiceField(choices=[("confirmed", "Confirmed"), ("cancelled", "Cancelled")])
+
+
+class AnnouncementForm(forms.Form):
+    title = forms.CharField(max_length=150)
+    content = forms.CharField(widget=forms.Textarea(attrs={"rows": 5}))

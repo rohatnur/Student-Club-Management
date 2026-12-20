@@ -47,4 +47,16 @@ urlpatterns = [
     path("admin/memberships/<int:membership_id>/update/", v.membership_save, name="membership_update"),
     path("admin/memberships/<int:membership_id>/delete/", v.membership_delete, name="membership_delete"),
 
+    # Week 3
+    path("registrations/", v.my_registrations, name="my_registrations"),
+    path("events/<int:event_id>/register/", v.event_register, name="event_register"),
+    path("registrations/<int:registration_id>/cancel/", v.registration_cancel, name="registration_cancel"),
+    path(C + "events/<int:event_id>/registrations/", v.manage_registrations, name="manage_registrations"),
+    path(C + "events/<int:event_id>/registrations/new/", v.manage_registration_create, name="manage_registration_create"),
+    path(C + "events/<int:event_id>/registrations/<int:registration_id>/update/", v.manage_registration_update, name="manage_registration_update"),
+    path(C + "events/<int:event_id>/registrations/<int:registration_id>/delete/", v.manage_registration_delete, name="manage_registration_delete"),
+    path(C + "announcements/", v.manage_announcements, name="manage_announcements"),
+    path(C + "announcements/new/", v.manage_announcement_form, name="manage_announcement_create"),
+    path(C + "announcements/<int:announcement_id>/edit/", v.manage_announcement_form, name="manage_announcement_edit"),
+    path(C + "announcements/<int:announcement_id>/delete/", v.manage_announcement_delete, name="manage_announcement_delete"),
 ]

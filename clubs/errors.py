@@ -13,7 +13,7 @@ def database_message(error):
             "clubs_name_key": "A club with this name already exists.",
             "memberships_user_id_club_id_key": "This user already has a membership for this club.",
         }.get(constraint, "This record already exists.")
-    if code == "23503":
+    if code in ("23503", "23001"):
         return "This record cannot be changed or deleted because related records exist."
     if code == "23514":
         if constraint == "events_capacity_check":
