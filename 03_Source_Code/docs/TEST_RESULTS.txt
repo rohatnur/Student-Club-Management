@@ -1,0 +1,128 @@
+Week 2 updated tests.sql verification
+PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
+
+=== student_club_core_test / verify_sprint1 ===
+PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
+test_admin_membership_crud (tests.integration.ScreenTests.test_admin_membership_crud)
+ ... 
+ok
+
+test_category_crud_injection_fk (tests.integration.ScreenTests.test_category_crud_injection_fk)
+ ... 
+ok
+
+test_club_crud (tests.integration.ScreenTests.test_club_crud)
+ ... 
+ok
+
+test_csrf (tests.integration.ScreenTests.test_csrf)
+ ... 
+ok
+
+test_event_crud_db_checks (tests.integration.ScreenTests.test_event_crud_db_checks)
+ ... 
+ok
+
+test_forbidden (tests.integration.ScreenTests.test_forbidden)
+ ... 
+ok
+
+test_latest_yasemin_frontend (tests.integration.ScreenTests.test_latest_yasemin_frontend)
+Check the new navigation, real schema fields, and every linked page.
+ ... 
+ok
+
+test_login_logout_hash (tests.integration.ScreenTests.test_login_logout_hash)
+ ... 
+ok
+
+test_membership_application_scope (tests.integration.ScreenTests.test_membership_application_scope)
+ ... 
+ok
+
+test_profile_password (tests.integration.ScreenTests.test_profile_password)
+ ... 
+ok
+
+test_schema (tests.integration.ScreenTests.test_schema)
+ ... 
+ok
+
+test_seeded_event_capacity_and_delete_guard (tests.integration.ScreenTests.test_seeded_event_capacity_and_delete_guard)
+ ... 
+ok
+
+test_user_crud_unique (tests.integration.ScreenTests.test_user_crud_unique)
+ ... 
+ok
+
+test_week2_navigation_and_scope (tests.integration.ScreenTests.test_week2_navigation_and_scope)
+ ... 
+ok
+
+
+----------------------------------------------------------------------
+
+Ran 14 tests in 6.075s
+
+
+OK
+
+Independent connection INSERT verified: id=16, name=Committed Round Trip
+Independent connection UPDATE verified: id=16, name=Updated Round Trip
+Independent connection DELETE verified: id=16, row count=0
+All Sprint 1 checks and committed round-trip passed.
+
+=== student_club_seed_test / verify_seeded_sprint1 ===
+PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
+Rows: users=25, categories=15, clubs=20, memberships=40, events=20, event_registrations=40, announcements=20, attendance=30; total=210
+SQL sections 1-4 passed: counts, capacity, attendance and officer roles.
+SQL test 5: expected SQLSTATE 23505 confirmed.
+SQL test 6: expected SQLSTATE 23505 confirmed.
+SQL test 7: expected SQLSTATE 23505 confirmed.
+SQL test 8: expected SQLSTATE 23505 confirmed.
+SQL test 9: expected SQLSTATE 23514 confirmed.
+SQL test 10: expected SQLSTATE 23514 confirmed.
+SQL test 11: expected SQLSTATE 23514 confirmed.
+SQL test 12: expected SQLSTATE 23503 confirmed.
+SQL test 13: expected SQLSTATE 23503 confirmed.
+SQL test 14: expected SQLSTATE 23514 confirmed.
+SQL test 15: expected SQLSTATE 23514 confirmed.
+SQL test 16: expected SQLSTATE 23514 confirmed.
+SQL test 17: create/read/update/delete passed and rolled back.
+All 25 seed password hashes verified with Django.
+Seed login and role dashboard passed: admin@example.com
+Seed login and role dashboard passed: officer1@example.com
+Seed login and role dashboard passed: student1@example.com
+Seeded M:N HTTP workflow: student1 -> Music Club -> officer1 approval -> admin delete; independent SQL verified every write.
+Seeded admin duplicate-email HTTP test passed.
+Rows: users=25, categories=15, clubs=20, memberships=40, events=20, event_registrations=40, announcements=20, attendance=30; total=210
+Official schema + seed + DB rules + seeded HTTP workflows passed.
+
+=== student_club_rebuild_test / verify_seeded_sprint1 ===
+PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
+Rows: users=25, categories=15, clubs=20, memberships=40, events=20, event_registrations=40, announcements=20, attendance=30; total=210
+SQL sections 1-4 passed: counts, capacity, attendance and officer roles.
+SQL test 5: expected SQLSTATE 23505 confirmed.
+SQL test 6: expected SQLSTATE 23505 confirmed.
+SQL test 7: expected SQLSTATE 23505 confirmed.
+SQL test 8: expected SQLSTATE 23505 confirmed.
+SQL test 9: expected SQLSTATE 23514 confirmed.
+SQL test 10: expected SQLSTATE 23514 confirmed.
+SQL test 11: expected SQLSTATE 23514 confirmed.
+SQL test 12: expected SQLSTATE 23503 confirmed.
+SQL test 13: expected SQLSTATE 23503 confirmed.
+SQL test 14: expected SQLSTATE 23514 confirmed.
+SQL test 15: expected SQLSTATE 23514 confirmed.
+SQL test 16: expected SQLSTATE 23514 confirmed.
+SQL test 17: create/read/update/delete passed and rolled back.
+All 25 seed password hashes verified with Django.
+Seed login and role dashboard passed: admin@example.com
+Seed login and role dashboard passed: officer1@example.com
+Seed login and role dashboard passed: student1@example.com
+Seeded M:N HTTP workflow: student1 -> Music Club -> officer1 approval -> admin delete; independent SQL verified every write.
+Seeded admin duplicate-email HTTP test passed.
+Rows: users=25, categories=15, clubs=20, memberships=40, events=20, event_registrations=40, announcements=20, attendance=30; total=210
+Official schema + seed + DB rules + seeded HTTP workflows passed.
+
+ALL THREE RUNS PASSED
