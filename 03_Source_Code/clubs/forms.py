@@ -1,0 +1,92 @@
+from django import forms
+from django.contrib.auth.password_validation import validate_password
+
+from .models import (Category, Club, User, ROLES, CLUB_STATUS,
+                     MEMBER_ROLES, MEMBER_STATUS)
+
+
+class LoginForm(forms.Form):
+    email = forms.EmailField(max_length=254)
+    password = forms.CharField(max_length=128, strip=False, widget=forms.PasswordInput)
+
+
+class ProfileForm(forms.Form):
+    name = forms.CharField(max_length=100)
+    email = forms.EmailField(max_length=254)
+    password = forms.CharField(label="New password (optional)", max_length=128,
+                               strip=False, required=False, widget=forms.PasswordInput)
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if password:
+            validate_password(password, User(name=self.cleaned_data.get("name", ""),
+                                            email=self.cleaned_data.get("email", "")))
+        return password
+
+
+class UserForm(ProfileForm):
+    role = forms.ChoiceField(choices=ROLES)
+
+    def __init__(self, *args, editing=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not editing:
+            self.fields["password"].required = True
+            self.fields["password"].label = "Password"
+
+
+class CategoryForm(forms.Form):
+    name = forms.CharField(max_length=100)
+
+
+class OfficerClubForm(forms.Form):
+    name = forms.CharField(max_length=100)
+    description = forms.CharField(widget=forms.Textarea(attrs={"rows": 4}), required=False)
+
+
+class ClubForm(OfficerClubForm):
+    category = forms.ModelChoiceField(queryset=Category.objects.all())
+    status = forms.ChoiceField(choices=CLUB_STATUS)
+
+
+class MembershipForm(forms.Form):
+    user = forms.ModelChoiceField(queryset=User.objects.all())
+    club = forms.ModelChoiceField(queryset=Club.objects.all())
+    membership_role = forms.ChoiceField(choices=MEMBER_ROLES)
+    status = forms.ChoiceField(choices=MEMBER_STATUS)
+
+    def __init__(self, *args, editing=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if editing:
+            self.fields["user"].disabled = True
+            self.fields["club"].disabled = True
+
+    def clean(self):
+        data = super().clean()
+        user = data.get("user")
+        if data.get("membership_role") == "officer":
+            if user and user.role != "officer":
+                self.add_error("membership_role", "Select a user with the Club Officer role first.")
+            if data.get("status") != "approved":
+                self.add_error("status", "An officer assignment must be approved.")
+        return data
+
+
+class EventForm(forms.Form):
+    club = forms.ModelChoiceField(queryset=Club.objects.all())
+    title = forms.CharField(max_length=150)
+    start_at = forms.DateTimeField(
+        input_formats=["%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S"],
+        widget=forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}))
+    end_at = forms.DateTimeField(
+        input_formats=["%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S"],
+        widget=forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}))
+
+    capacity = forms.IntegerField(max_value=2147483647, min_value=-2147483648)
+
+    def __init__(self, *args, club_queryset=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if club_queryset is not None:
+            self.fields["club"].queryset = club_queryset
