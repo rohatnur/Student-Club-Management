@@ -44,6 +44,15 @@ def save_form(entity, user, obj, data):
         confirmed_count = EventRegistration.objects.filter(event_id=obj.pk, status="confirmed").count()
         if data["capacity"] >= 0 and data["capacity"] < confirmed_count:
             raise ValidationError("Capacity cannot be lower than the confirmed registration count.")
+        if data["start_at"] != obj.start_at or data["end_at"] != obj.end_at:
+            # The caller holds the event lock, as do all attendance writers.
+            attendance = Attendance.objects.filter(registration__event_id=obj.pk)
+            if attendance.exists() and (
+                data["end_at"] > timezone.now()
+                or attendance.filter(attended_at__lt=data["start_at"]).exists()
+                or attendance.filter(attended_at__gt=data["end_at"]).exists()
+            ):
+                raise ValidationError("Event dates cannot exclude existing attendance or move it to the future.")
     if obj:
         for field, value in data.items():
             setattr(obj, field, value)
@@ -100,3 +109,38 @@ def change_registration(event_id, user_id, status, *, club_id=None, record_id=No
             raise ValidationError("Registration not found.")
         record.delete()
     return record
+
+
+# Week 4: attendance operations share the Week 3 event lock.
+@transaction.atomic
+def save_attendance(club_id, event_id, registration_id, attended_at, *, editing=False):
+    event = get_object_or_404(Event.objects.select_for_update(), pk=event_id, club_id=club_id)
+    registration = get_object_or_404(EventRegistration, pk=registration_id, event=event)
+    if registration.status != "confirmed":
+        raise ValidationError("Only confirmed registrations can have attendance.")
+    if event.end_at > timezone.now():
+        raise ValidationError("Attendance can only be recorded after the event ends.")
+    if not event.start_at <= attended_at <= event.end_at:
+        raise ValidationError("Attendance time must be within the event.")
+    record = Attendance.objects.filter(registration=registration).first()
+    if editing:
+        if record is None:
+            raise ValidationError("No attendance record to edit.")
+        record.attended_at = attended_at
+        record.save(update_fields=["attended_at"])
+    else:
+        if record is not None:
+            raise ValidationError("Attendance is already recorded. Use Edit.")
+        record = Attendance.objects.create(registration=registration, attended_at=attended_at)
+    return record
+
+
+@transaction.atomic
+def remove_attendance(club_id, event_id, registration_id):
+    event = get_object_or_404(Event.objects.select_for_update(), pk=event_id, club_id=club_id)
+    registration = get_object_or_404(EventRegistration, pk=registration_id, event=event)
+    record = Attendance.objects.filter(registration=registration).first()
+    if record is None:
+        raise ValidationError("No attendance record to remove.")
+    # Removal also permits correction of an invalid historic attendance row.
+    record.delete()

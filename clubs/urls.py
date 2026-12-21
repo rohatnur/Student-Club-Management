@@ -59,4 +59,11 @@ urlpatterns = [
     path(C + "announcements/new/", v.manage_announcement_form, name="manage_announcement_create"),
     path(C + "announcements/<int:announcement_id>/edit/", v.manage_announcement_form, name="manage_announcement_edit"),
     path(C + "announcements/<int:announcement_id>/delete/", v.manage_announcement_delete, name="manage_announcement_delete"),
+    # Week 4
+    path("attendance/", v.my_attendance, name="my_attendance"),
+    path(C + "events/<int:event_id>/attendance/", v.manage_attendance, name="manage_attendance"),
+    path(C + "events/<int:event_id>/attendance/<int:registration_id>/new/", v.manage_attendance_create, name="manage_attendance_create"),
+    path(C + "events/<int:event_id>/attendance/<int:registration_id>/edit/", v.manage_attendance_update, name="manage_attendance_update"),
+    path(C + "events/<int:event_id>/attendance/<int:registration_id>/delete/", v.manage_attendance_delete, name="manage_attendance_delete"),
+    path("reports/", v.reports, name="reports"),
 ]

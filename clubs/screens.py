@@ -16,9 +16,10 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from .access import assigned_club_ids, require_roles, start_session
 from .errors import database_message
-from .forms import LoginForm, ProfileForm, UserForm, CategoryForm, ClubForm, OfficerClubForm, MembershipForm, EventForm, RegistrationCreateForm, RegistrationStatusForm, AnnouncementForm
+from .forms import LoginForm, ProfileForm, UserForm, CategoryForm, ClubForm, OfficerClubForm, MembershipForm, EventForm, RegistrationCreateForm, RegistrationStatusForm, AnnouncementForm, AttendanceForm, ReportFilterForm
 from .models import User, Category, Club, Membership, Event, EventRegistration, Announcement, Attendance
-from .services import save_form, check_legacy_email, DUMMY_HASH, change_registration
+from .services import save_form, check_legacy_email, DUMMY_HASH, change_registration, save_attendance, remove_attendance
+from .reports import build_reports, report_defaults
 
 MANAGERS = ("admin", "officer")
 
@@ -682,3 +683,87 @@ def manage_announcement_delete(request, club_id, announcement_id):
     club = club_scope(request, club_id)
     return delete_row(request, get_object_or_404(Announcement, pk=announcement_id, club=club),
                       "manage_announcements", club_id)
+
+
+# Week 4: attendance and reports.
+@require_roles("student")
+@require_http_methods(["GET", "HEAD"])
+def my_attendance(request):
+    registrations = EventRegistration.objects.filter(
+        user=request.current_user, status="confirmed", event__end_at__lte=timezone.now()
+    ).select_related("event", "event__club", "attendance").order_by("-event__start_at", "-registration_id")
+    return render(request, "student/attendance.html", {"registrations": registrations})
+
+
+@require_roles(*MANAGERS)
+@require_http_methods(["GET", "HEAD"])
+def manage_attendance(request, club_id, event_id):
+    club = club_scope(request, club_id)
+    event = event_in_club(club, event_id)
+    registrations = registration_rows(EventRegistration.objects.filter(event=event))
+    finished = event.end_at <= timezone.now()
+    for row in registrations:
+        row.can_mark = finished and row.status == "confirmed"
+        row.attendance_time = (row.attendance.attended_at if row.attended else event.start_at)
+        row.attendance_input = row.attendance_time.strftime("%Y-%m-%dT%H:%M:%S")
+    return render(request, "manage/attendance.html", {
+        "club": club, "event": event, "registrations": registrations, "event_finished": finished,
+    })
+
+
+def attendance_save_view(request, club_id, event_id, registration_id, editing):
+    club = club_scope(request, club_id)
+    event_in_club(club, event_id)
+    # Validate object scope also on invalid form input.
+    get_object_or_404(EventRegistration, pk=registration_id, event_id=event_id)
+    form = AttendanceForm(request.POST)
+    if form.is_valid():
+        try:
+            save_attendance(club.pk, event_id, registration_id, form.cleaned_data["attended_at"], editing=editing)
+            messages.success(request, "Attendance updated." if editing else "Attendance recorded.")
+        except (ValidationError, IntegrityError) as exc:
+            messages.error(request, error_text(exc))
+    else:
+        notify_errors(request, form)
+    return redirect("manage_attendance", club_id, event_id)
+
+
+@require_roles(*MANAGERS)
+@require_POST
+def manage_attendance_create(request, club_id, event_id, registration_id):
+    return attendance_save_view(request, club_id, event_id, registration_id, editing=False)
+
+
+@require_roles(*MANAGERS)
+@require_POST
+def manage_attendance_update(request, club_id, event_id, registration_id):
+    return attendance_save_view(request, club_id, event_id, registration_id, editing=True)
+
+
+@require_roles(*MANAGERS)
+@require_POST
+def manage_attendance_delete(request, club_id, event_id, registration_id):
+    club = club_scope(request, club_id)
+    try:
+        remove_attendance(club.pk, event_id, registration_id)
+        messages.success(request, "Attendance removed.")
+    except (ValidationError, IntegrityError) as exc:
+        messages.error(request, error_text(exc))
+    return redirect("manage_attendance", club_id, event_id)
+
+
+@require_roles(*MANAGERS)
+@require_http_methods(["GET", "HEAD"])
+def reports(request):
+    defaults = report_defaults()
+    data = request.GET.copy()
+    for key, value in defaults.items():
+        if key not in data:
+            data[key] = value.isoformat()
+    form = ReportFilterForm(data)
+    results = {"r01": [], "r02": [], "r03": [], "r04": [], "r05": []}
+    valid = form.is_valid()
+    if valid:
+        results = build_reports(request.current_user, form.cleaned_data["start_date"],
+                                form.cleaned_data["end_date"], form.cleaned_data["category_id"])
+    return render(request, "manage/reports.html", {"filter_form": form, "reports_valid": valid, **results})
