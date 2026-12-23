@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block body %}
+<main class="auth">
+  <section class="auth-side">
+    <span class="brand"><span class="brand-mark" aria-hidden="true"></span>Campus Clubs</span>
+    <div>
+      <h1>Find your people on campus.</h1>
+      <p>Join university clubs, save your place at events and keep up with announcements.</p>
+    </div>
+    <p class="small">University club and event management</p>
+  </section>
+  <section class="auth-main">
+    <div class="auth-box">
+      <h2>Log in</h2>
+      {% include "partials/messages.html" %}
+      <form class="form" method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" value="{{ values.email }}" autocomplete="username" maxlength="254" required>
+          {% if errors.email %}<p class="error">{{ errors.email }}</p>{% endif %}
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          {% if errors.password %}<p class="error">{{ errors.password }}</p>{% endif %}
+        </div>
+        <button class="btn btn-block" type="submit">Log in</button>
+        <p class="hint">No account? Ask your system administrator to create one.</p>
+      </form>
+      {% if demo_accounts %}
+      <div class="alert" style="margin-top:1.5rem">
+        <strong>Preview accounts</strong> (any password)<br>
+        {% for account in demo_accounts %}{{ account }}<br>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</main>
+{% endblock %}

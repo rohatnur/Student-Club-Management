@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Memberships{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Memberships</h1><p>Add members, assign officers and change statuses.</p></div></div>
+<section class="panel">
+  <h2>Add membership</h2>
+  <form class="filters" method="post" action="{% url 'membership_create' %}" style="margin:0">
+    {% csrf_token %}
+    <div class="field grow"><label for="user_id">User</label><select id="user_id" name="user_id" required><option value="">Choose a user</option>{% for u in users %}<option value="{{ u.user_id }}">{{ u.name }} ({{ u.role }})</option>{% endfor %}</select></div>
+    <div class="field"><label for="club_id">Club</label><select id="club_id" name="club_id" required><option value="">Choose a club</option>{% for c in clubs %}<option value="{{ c.club_id }}">{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="membership_role">Club role</label><select id="membership_role" name="membership_role"><option value="member">Member</option><option value="officer">Officer</option></select></div>
+    <div class="field"><label for="status">Status</label><select id="status" name="status" required>
+      <option value="pending">Pending</option><option value="approved">Approved</option>
+      <option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option>
+    </select></div>
+    <button class="btn" type="submit">Add membership</button>
+  </form>
+  <p class="hint">Only users with the officer system role can be assigned as club officers.</p>
+</section>
+
+<h2>All memberships</h2>
+{% if memberships %}
+<div class="table-wrap"><table class="stack">
+  <thead><tr><th>User</th><th>Club</th><th>Role and status</th><th>Delete</th></tr></thead>
+  <tbody>
+  {% for m in memberships %}
+    <tr>
+      <td data-label="User">{{ m.name }}</td><td data-label="Club">{{ m.club_name }}</td>
+      <td data-label="Role and status"><form class="inline-form" method="post" action="{% url 'membership_update' m.membership_id %}">{% csrf_token %}
+        <select name="membership_role" aria-label="Club role"><option value="member" {% if m.membership_role == 'member' %}selected{% endif %}>Member</option><option value="officer" {% if m.membership_role == 'officer' %}selected{% endif %}>Officer</option></select>
+        <select name="status" aria-label="Status">
+          <option value="pending" {% if m.status == 'pending' %}selected{% endif %}>Pending</option>
+          <option value="approved" {% if m.status == 'approved' %}selected{% endif %}>Approved</option>
+          <option value="rejected" {% if m.status == 'rejected' %}selected{% endif %}>Rejected</option>
+          <option value="withdrawn" {% if m.status == 'withdrawn' %}selected{% endif %}>Withdrawn</option></select>
+        <button class="btn btn-secondary btn-small" type="submit">Save</button></form></td>
+      <td data-label="Delete"><form method="post" action="{% url 'membership_delete' m.membership_id %}" data-confirm="Delete this membership?">{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Delete</button></form></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<div class="empty">No memberships yet.</div>{% endif %}
+{% endblock %}

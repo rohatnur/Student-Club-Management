@@ -1,0 +1,5 @@
+<article class="panel post">
+  <h3>{{ post.title }}</h3>
+  <p class="muted small">{% if post.club_name %}<a href="{% url 'club_detail' post.club_id %}">{{ post.club_name }}</a>, {% endif %}posted {{ post.published_at|date:"j M Y" }}{% if post.author_name %} by {{ post.author_name }}{% endif %}</p>
+  <p>{{ post.content }}</p>
+</article>

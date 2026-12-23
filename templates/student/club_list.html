@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Clubs{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Clubs</h1><p>Browse active clubs and apply to the ones you like.</p></div></div>
+{% if clubs %}
+<div class="club-grid">
+  {% for club in clubs %}
+  <article class="club">
+    <h3><a href="{% url 'club_detail' club.club_id %}">{{ club.name }}</a></h3>
+    <p class="muted">{{ club.description|truncatechars:120 }}</p>
+    <div class="club-foot">
+      <span class="badge badge-category">{{ club.category_name }}</span>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">No active clubs yet. <a href="{% url 'club_list' %}">Show all clubs</a></div>
+{% endif %}
+{% endblock %}

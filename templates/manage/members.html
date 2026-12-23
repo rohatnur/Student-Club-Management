@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ club.name }}: members{% endblock %}
+{% block content %}
+{% include "partials/club_tabs.html" %}
+<h2 style="margin-top:0">Pending applications</h2>
+{% if pending %}
+<div class="table-wrap"><table class="stack">
+  <thead><tr><th>Name</th><th>Email</th><th>Applied on</th><th>Decision</th></tr></thead>
+  <tbody>
+  {% for m in pending %}
+    <tr>
+      <td data-label="Name">{{ m.name }}</td><td data-label="Email">{{ m.email }}</td><td data-label="Applied on">{{ m.joined_at|date:"j M Y"|default:"-" }}</td>
+      <td data-label="Decision"><form class="actions" method="post" action="{% url 'manage_membership_decide' club.club_id m.membership_id %}">{% csrf_token %}
+        <button class="btn btn-small" name="status" value="approved">Approve</button>
+        <button class="btn btn-danger btn-small" name="status" value="rejected">Reject</button>
+      </form></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<div class="empty">No applications are waiting.</div>{% endif %}
+
+<h2>Members and past applications</h2>
+{% if members %}
+<div class="table-wrap"><table class="stack">
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Date</th></tr></thead>
+  <tbody>
+  {% for m in members %}
+    <tr>
+      <td data-label="Name">{{ m.name }}</td><td data-label="Email">{{ m.email }}</td>
+      <td data-label="Role">{{ m.membership_role|capfirst }}</td>
+      <td data-label="Status">{% include "partials/badge.html" with value=m.status %}</td>
+      <td data-label="Date">{{ m.joined_at|date:"j M Y"|default:"-" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<div class="empty">This club has no members yet.</div>{% endif %}
+{% endblock %}

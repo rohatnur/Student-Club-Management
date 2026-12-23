@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Users</h1><p>Create accounts and set system roles.</p></div><a class="btn" href="{% url 'user_create' %}">Create account</a></div>
+{% if users %}
+<div class="table-wrap"><table class="stack">
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td data-label="Name">{{ u.name }}</td><td data-label="Email">{{ u.email }}</td>
+      <td data-label="Role">{% include "partials/badge.html" with value=u.role %}</td>
+      <td data-label="Actions"><div class="actions">
+        <a class="btn btn-secondary btn-small" href="{% url 'user_edit' u.user_id %}">Edit</a>
+        {% if u.can_delete and u.user_id != current_user.user_id %}
+        <form method="post" action="{% url 'user_delete' u.user_id %}" data-confirm="Delete this account permanently?">{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Delete</button></form>
+        {% endif %}
+      </div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="hint">Accounts that have memberships, registrations or announcements cannot be deleted.</p>
+{% else %}<div class="empty">No users yet.</div>{% endif %}
+{% endblock %}

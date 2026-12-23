@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+{% with page=request.resolver_match.url_name %}
+<div class="page-head"><div><h1>Reports</h1><p>{% if current_user.role == 'admin' %}All clubs in the university.{% else %}Only the clubs you manage.{% endif %}</p></div></div>
+<nav class="tabs" aria-label="Reports">
+  <a href="{% url 'report_memberships' %}" {% if page == 'report_memberships' %}aria-current="page"{% endif %}>Club membership</a>
+  <a href="{% url 'report_places' %}" {% if page == 'report_places' %}aria-current="page"{% endif %}>Places left</a>
+  <a href="{% url 'report_participation' %}" {% if page == 'report_participation' %}aria-current="page"{% endif %}>Student participation</a>
+  <a href="{% url 'report_activity' %}" {% if page == 'report_activity' %}aria-current="page"{% endif %}>Club activity</a>
+  <a href="{% url 'report_attendance' %}" {% if page == 'report_attendance' %}aria-current="page"{% endif %}>Attendance rate</a>
+</nav>
+{% endwith %}
+{% block report %}{% endblock %}
+{% endblock %}

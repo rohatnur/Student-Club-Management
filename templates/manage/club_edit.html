@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ club.name }}: details{% endblock %}
+{% block content %}
+{% include "partials/club_tabs.html" %}
+<section class="panel">
+  <form class="form" method="post" action="{% url 'manage_club_edit' club.club_id %}">
+    {% csrf_token %}
+    <div class="field"><label for="name">Club name</label><input id="name" name="name" value="{{ club.name }}" maxlength="100" required>{% if errors.name %}<p class="error">{{ errors.name }}</p>{% endif %}</div>
+    <div class="field"><label for="description">Description</label><textarea id="description" name="description">{{ club.description }}</textarea>{% if errors.description %}<p class="error">{{ errors.description }}</p>{% endif %}</div>
+    <p class="hint">Category ({{ club.category_name }}) and status ({{ club.status }}) can only be changed by an administrator.</p>
+    <div class="actions"><button class="btn" type="submit">Save changes</button>
+    {% if current_user.role == 'admin' %}<a class="btn btn-secondary" href="{% url 'admin_club_edit' club.club_id %}">Change category or status</a>{% endif %}</div>
+  </form>
+</section>
+{% endblock %}

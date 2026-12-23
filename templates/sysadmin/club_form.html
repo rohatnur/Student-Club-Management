@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}Create club{% else %}Edit club{% endif %}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'admin_club_list' %}">Back to manage clubs</a>
+<div class="page-head"><h1>{% if is_new %}Create club{% else %}Edit club{% endif %}</h1></div>
+<section class="panel">
+  <form class="form" method="post" action="{% if is_new %}{% url 'admin_club_create' %}{% else %}{% url 'admin_club_edit' club.club_id %}{% endif %}">
+    {% csrf_token %}
+    <div class="field"><label for="name">Club name</label><input id="name" name="name" value="{{ club.name }}" maxlength="100" required>{% if errors.name %}<p class="error">{{ errors.name }}</p>{% endif %}</div>
+    <div class="row">
+      <div class="field"><label for="category_id">Category</label><select id="category_id" name="category_id" required><option value="">Choose a category</option>
+        {% for c in categories %}<option value="{{ c.category_id }}" {% if c.category_id|stringformat:"s" == club.category_id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+        {% if errors.category_id %}<p class="error">{{ errors.category_id }}</p>{% endif %}</div>
+      <div class="field"><label for="status">Status</label><select id="status" name="status">
+        <option value="active" {% if club.status == 'active' %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if club.status == 'inactive' %}selected{% endif %}>Inactive</option></select>
+        {% if errors.status %}<p class="error">{{ errors.status }}</p>{% endif %}</div>
+    </div>
+    <div class="field"><label for="description">Description</label><textarea id="description" name="description">{{ club.description }}</textarea>{% if errors.description %}<p class="error">{{ errors.description }}</p>{% endif %}</div>
+    <div class="actions"><button class="btn" type="submit">{% if is_new %}Create club{% else %}Save changes{% endif %}</button><a class="btn btn-secondary" href="{% url 'admin_club_list' %}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

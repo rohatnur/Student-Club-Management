@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Attendance: {{ event.title }}{% endblock %}
+{% block content %}
+{% include "partials/club_tabs.html" %}
+<div class="page-head">
+  <div><h2 style="margin:0">Attendance for {{ event.title }}</h2><p>{{ event.start_at|date:"j M Y, H:i" }}. Only confirmed registrations are listed.</p></div>
+  <a class="btn btn-secondary" href="{% url 'manage_registrations' club.club_id event.event_id %}">View registrations</a>
+</div>
+{% if rows %}
+<div class="table-wrap"><table class="stack">
+  <thead><tr><th>Name</th><th>Status</th><th>Time</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for a in rows %}
+    <tr>
+      <td data-label="Name">{{ a.name }}</td>
+      <td data-label="Status">{% if a.attendance_id %}<span class="badge badge-present">Present</span>{% else %}<span class="badge">Not marked</span>{% endif %}</td>
+      <td data-label="Time">{% if a.attendance_id %}
+        <form class="inline-form" method="post" action="{% url 'manage_attendance_update' club.club_id a.attendance_id %}">{% csrf_token %}
+          <input type="datetime-local" name="attended_at" value="{{ a.attended_at|date:'Y-m-d\TH:i' }}" aria-label="Attendance time for {{ a.name }}" required>
+          <button class="btn btn-secondary btn-small" type="submit">Save</button>
+        </form>{% else %}<span class="muted">-</span>{% endif %}</td>
+      <td data-label="Actions">
+        {% if a.attendance_id %}
+          <form method="post" action="{% url 'manage_attendance_delete' club.club_id a.attendance_id %}" data-confirm="Remove this attendance record?">{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Remove</button></form>
+        {% else %}
+          <form method="post" action="{% url 'manage_attendance_mark' club.club_id a.registration_id %}">{% csrf_token %}<button class="btn btn-small" type="submit">Mark present</button></form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<div class="empty">There are no confirmed registrations for this event.</div>{% endif %}
+{% endblock %}

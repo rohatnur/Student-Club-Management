@@ -1,0 +1,8 @@
+{% extends "reports/layout.html" %}
+{% block report %}
+{% include "reports/date_filter.html" with from_label="Semester start" to_label="Semester end" %}
+{% if rows %}<div class="table-wrap"><table class="stack">
+  <thead><tr><th>Club</th><th class="num">Events in this period</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td data-label="Club">{{ r.club_name }}</td><td data-label="Events" class="num">{{ r.event_count }}</td></tr>{% endfor %}</tbody>
+</table></div>{% else %}<div class="empty">No events in this period.</div>{% endif %}
+{% endblock %}

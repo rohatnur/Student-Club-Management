@@ -1,0 +1,25 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Campus Clubs{% endblock %} | Campus Clubs</title>
+  <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+{% block body %}
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="shell">
+    {% include "partials/sidebar.html" %}
+    <main class="main" id="content">
+      {% if preview_mode %}<p class="alert" role="status">Preview mode — sample data only; form submissions are not stored.</p>{% endif %}
+      {% include "partials/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+{% endblock %}
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

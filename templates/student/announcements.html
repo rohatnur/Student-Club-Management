@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Announcements{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Announcements</h1><p>News from university clubs.</p></div></div>
+{% for post in announcements %}{% include "partials/post.html" %}{% empty %}<div class="empty">No announcements yet.</div>{% endfor %}
+{% endblock %}

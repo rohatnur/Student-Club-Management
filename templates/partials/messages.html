@@ -1,0 +1,6 @@
+{% for message in messages %}
+  <div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>
+{% endfor %}
+{% if errors.form %}<div class="alert alert-error" role="alert">{{ errors.form }}</div>{% endif %}
+
+{% if errors and request.resolver_match.url_name == 'category_list' or errors and request.resolver_match.url_name == 'membership_list' or errors and request.resolver_match.url_name == 'manage_registrations' or errors and request.resolver_match.url_name == 'manage_attendance' %}{% for field, error in errors.items %}{% if field != 'form' %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}{% endfor %}{% endif %}

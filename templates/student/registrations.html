@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}My registrations{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My registrations</h1><p>Events you have saved a place for.</p></div></div>
+{% if registrations %}
+<div class="table-wrap"><table class="stack">
+  <thead><tr><th>Event</th><th>Date</th><th>Registered on</th><th>Status</th><th>Action</th></tr></thead>
+  <tbody>
+  {% for r in registrations %}
+    <tr>
+      <td data-label="Event"><a href="{% url 'event_detail' r.event_id %}">{{ r.event_title }}</a></td>
+      <td data-label="Date">{{ r.start_at|date:"j M Y, H:i" }}</td>
+      <td data-label="Registered on">{{ r.registered_at|date:"j M Y" }}</td>
+      <td data-label="Status">{% include "partials/badge.html" with value=r.status %}</td>
+      <td data-label="Action">
+        {% if r.can_cancel %}
+          <form method="post" action="{% url 'registration_cancel' r.registration_id %}" data-confirm="Cancel your registration?">{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Cancel</button></form>
+        {% elif r.can_register_again %}
+          <form method="post" action="{% url 'event_register' r.event_id %}">{% csrf_token %}<button class="btn btn-secondary btn-small" type="submit">Register again</button></form>
+        {% else %}<span class="muted">-</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="empty">You have no registrations yet. <a href="{% url 'event_list' %}">Find an event</a></div>
+{% endif %}
+{% endblock %}

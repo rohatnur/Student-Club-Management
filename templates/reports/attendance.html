@@ -1,0 +1,7 @@
+{% extends "reports/layout.html" %}
+{% block report %}
+{% if rows %}<div class="table-wrap"><table class="stack">
+  <thead><tr><th>Event</th><th>Club</th><th class="num">Confirmed</th><th class="num">Attended</th><th class="num">Attendance rate</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td data-label="Event">{{ r.title }}</td><td data-label="Club">{{ r.club_name }}</td><td data-label="Confirmed" class="num">{{ r.confirmed_count }}</td><td data-label="Attended" class="num">{{ r.attended_count }}</td><td data-label="Attendance rate" class="num">{% if r.confirmed_count %}<strong>{{ r.rate|floatformat:0 }}%</strong>{% else %}N/A{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>{% else %}<div class="empty">No events to report.</div>{% endif %}
+{% endblock %}

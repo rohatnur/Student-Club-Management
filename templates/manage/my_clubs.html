@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}My clubs{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My clubs</h1><p>Clubs where you are an approved officer.</p></div></div>
+{% if clubs %}
+<div class="club-grid">
+  {% for club in clubs %}
+  <article class="club">
+    <h3><a href="{% url 'manage_club_edit' club.club_id %}">{{ club.name }}</a></h3>
+    <p class="muted">{{ club.member_count }} member{{ club.member_count|pluralize }}{% if club.pending_count %}, <a href="{% url 'manage_members' club.club_id %}">{{ club.pending_count }} waiting for review</a>{% endif %}</p>
+    <div class="club-foot"><span class="badge badge-category">{{ club.category_name }}</span>{% include "partials/badge.html" with value=club.status %}</div>
+    <div class="actions">
+      <a class="btn btn-small" href="{% url 'manage_events' club.club_id %}">Events</a>
+      <a class="btn btn-secondary btn-small" href="{% url 'manage_members' club.club_id %}">Members</a>
+      <a class="btn btn-secondary btn-small" href="{% url 'manage_announcements' club.club_id %}">Announcements</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">No clubs are assigned to you yet. An administrator can assign you as an officer.</div>
+{% endif %}
+{% endblock %}

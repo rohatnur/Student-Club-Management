@@ -1,0 +1,9 @@
+<article class="ticket">
+  <div class="stub"><strong>{{ event.start_at|date:"j" }}</strong><span>{{ event.start_at|date:"M" }}</span></div>
+  <div class="ticket-body">
+    <h3><a href="{% url 'event_detail' event.event_id %}">{{ event.title }}</a></h3>
+    <p>{{ event.club_name }}</p>
+    <p class="muted small">{{ event.start_at|date:"D, H:i" }} to {{ event.end_at|date:"H:i" }}</p>
+  </div>
+  <div class="ticket-side">{% include "partials/seats.html" with item=event %}</div>
+</article>

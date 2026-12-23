@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}Create account{% else %}Edit account{% endif %}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'user_list' %}">Back to users</a>
+<div class="page-head"><h1>{% if is_new %}Create account{% else %}Edit account{% endif %}</h1></div>
+<section class="panel">
+  <form class="form" method="post" action="{% if is_new %}{% url 'user_create' %}{% else %}{% url 'user_edit' user_obj.user_id %}{% endif %}">
+    {% csrf_token %}
+    <div class="field"><label for="name">Full name</label><input id="name" name="name" value="{{ user_obj.name }}" maxlength="100" required>{% if errors.name %}<p class="error">{{ errors.name }}</p>{% endif %}</div>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" value="{{ user_obj.email }}" maxlength="254" required>{% if errors.email %}<p class="error">{{ errors.email }}</p>{% endif %}</div>
+    <div class="field"><label for="password">{% if is_new %}Password{% else %}New password{% endif %}</label><input id="password" name="password" type="password" minlength="8" autocomplete="new-password" {% if is_new %}required{% endif %}>
+      {% if not is_new %}<p class="hint">Leave empty to keep the current password.</p>{% endif %}
+      {% if errors.password %}<p class="error">{{ errors.password }}</p>{% endif %}</div>
+    <div class="field"><label for="role">Role</label><select id="role" name="role" required {% if user_obj.user_id == current_user.user_id and not is_new %}disabled{% endif %}>
+      <option value="student" {% if user_obj.role == 'student' %}selected{% endif %}>Student</option>
+      <option value="officer" {% if user_obj.role == 'officer' %}selected{% endif %}>Officer</option>
+      <option value="admin" {% if user_obj.role == 'admin' %}selected{% endif %}>Administrator</option>
+    </select>
+      {% if user_obj.user_id == current_user.user_id and not is_new %}<input type="hidden" name="role" value="{{ user_obj.role }}"><p class="hint">You cannot change your own role.</p>{% else %}<p class="hint">Officers also need an approved officer membership for each club they manage.</p>{% endif %}
+      {% if errors.role %}<p class="error">{{ errors.role }}</p>{% endif %}</div>
+    <div class="actions"><button class="btn" type="submit">{% if is_new %}Create account{% else %}Save changes{% endif %}</button><a class="btn btn-secondary" href="{% url 'user_list' %}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

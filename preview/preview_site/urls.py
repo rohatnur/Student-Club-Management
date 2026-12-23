@@ -1,0 +1,71 @@
+"""Every URL name the templates use. The real backend should keep these names."""
+from django.urls import path
+
+from . import views as v
+
+C = "manage/clubs/<int:club_id>/"
+
+urlpatterns = [
+    path("", v.home, name="home"),
+    path("login/", v.login, name="login"),
+    path("logout/", v.logout, name="logout"),
+    path("profile/", v.profile, name="profile"),
+    path("profile/password/", v.saved, name="password_change"),
+
+    path("clubs/", v.club_list, name="club_list"),
+    path("clubs/<int:club_id>/", v.club_detail, name="club_detail"),
+    path("clubs/<int:club_id>/apply/", v.saved_student, name="membership_apply"),
+    path("memberships/", v.my_memberships, name="my_memberships"),
+    path("memberships/<int:membership_id>/withdraw/", v.saved_student, name="membership_withdraw"),
+    path("events/", v.event_list, name="event_list"),
+    path("events/<int:event_id>/", v.event_detail, name="event_detail"),
+    path("events/<int:event_id>/register/", v.saved_student, name="event_register"),
+    path("registrations/", v.my_registrations, name="my_registrations"),
+    path("registrations/<int:registration_id>/cancel/", v.saved_student, name="registration_cancel"),
+    path("announcements/", v.announcement_list, name="announcement_list"),
+    path("attendance/", v.attendance_history, name="attendance_history"),
+
+    path("manage/clubs/", v.my_clubs, name="my_clubs"),
+    path(C, v.manage_club_edit, name="manage_club_edit"),
+    path(C + "members/", v.manage_members, name="manage_members"),
+    path(C + "members/<int:membership_id>/decide/", v.saved_manage, name="manage_membership_decide"),
+    path(C + "events/", v.manage_events, name="manage_events"),
+    path(C + "events/new/", v.manage_event_create, name="manage_event_create"),
+    path(C + "events/<int:event_id>/edit/", v.manage_event_edit, name="manage_event_edit"),
+    path(C + "events/<int:event_id>/delete/", v.saved_manage, name="manage_event_delete"),
+    path(C + "events/<int:event_id>/registrations/", v.manage_registrations, name="manage_registrations"),
+    path(C + "events/<int:event_id>/registrations/add/", v.saved_admin_club, name="manage_registration_add"),
+    path(C + "registrations/<int:registration_id>/update/", v.saved_manage, name="manage_registration_update"),
+    path(C + "registrations/<int:registration_id>/delete/", v.saved_admin_club, name="manage_registration_delete"),
+    path(C + "events/<int:event_id>/attendance/", v.manage_attendance, name="manage_attendance"),
+    path(C + "registrations/<int:registration_id>/attend/", v.saved_manage, name="manage_attendance_mark"),
+    path(C + "attendance/<int:attendance_id>/update/", v.saved_manage, name="manage_attendance_update"),
+    path(C + "attendance/<int:attendance_id>/delete/", v.saved_manage, name="manage_attendance_delete"),
+    path(C + "announcements/", v.manage_announcements, name="manage_announcements"),
+    path(C + "announcements/new/", v.manage_announcement_create, name="manage_announcement_create"),
+    path(C + "announcements/<int:announcement_id>/edit/", v.manage_announcement_edit, name="manage_announcement_edit"),
+    path(C + "announcements/<int:announcement_id>/delete/", v.saved_manage, name="manage_announcement_delete"),
+
+    path("admin/users/", v.user_list, name="user_list"),
+    path("admin/users/new/", v.user_create, name="user_create"),
+    path("admin/users/<int:user_id>/edit/", v.user_edit, name="user_edit"),
+    path("admin/users/<int:user_id>/delete/", v.saved_admin, name="user_delete"),
+    path("admin/categories/", v.category_list, name="category_list"),
+    path("admin/categories/new/", v.saved_admin, name="category_create"),
+    path("admin/categories/<int:category_id>/update/", v.saved_admin, name="category_update"),
+    path("admin/categories/<int:category_id>/delete/", v.saved_admin, name="category_delete"),
+    path("admin/clubs/", v.admin_club_list, name="admin_club_list"),
+    path("admin/clubs/new/", v.admin_club_create, name="admin_club_create"),
+    path("admin/clubs/<int:club_id>/edit/", v.admin_club_edit, name="admin_club_edit"),
+    path("admin/clubs/<int:club_id>/delete/", v.saved_admin, name="admin_club_delete"),
+    path("admin/memberships/", v.membership_list, name="membership_list"),
+    path("admin/memberships/new/", v.saved_admin, name="membership_create"),
+    path("admin/memberships/<int:membership_id>/update/", v.saved_admin, name="membership_update"),
+    path("admin/memberships/<int:membership_id>/delete/", v.saved_admin, name="membership_delete"),
+
+    path("reports/memberships/", v.report_memberships, name="report_memberships"),
+    path("reports/places/", v.report_places, name="report_places"),
+    path("reports/participation/", v.report_participation, name="report_participation"),
+    path("reports/activity/", v.report_activity, name="report_activity"),
+    path("reports/attendance/", v.report_attendance, name="report_attendance"),
+]

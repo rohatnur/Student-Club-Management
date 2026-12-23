@@ -1,0 +1,48 @@
+{% with page=request.resolver_match.url_name role=current_user.role %}
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="{% url 'club_list' %}"><span class="brand-mark" aria-hidden="true"></span>Campus Clubs</a>
+    <button type="button" class="menu-toggle" aria-expanded="false">Menu</button>
+  </div>
+  <div class="sidebar-nav">
+    <nav class="nav-group" aria-label="Browse">
+      <p class="nav-title">Browse</p>
+      <a href="{% url 'club_list' %}" {% if page == 'club_list' or page == 'club_detail' %}aria-current="page"{% endif %}>Clubs</a>
+      <a href="{% url 'event_list' %}" {% if page == 'event_list' or page == 'event_detail' %}aria-current="page"{% endif %}>Events</a>
+      <a href="{% url 'announcement_list' %}" {% if page == 'announcement_list' %}aria-current="page"{% endif %}>Announcements</a>
+    </nav>
+
+    {% if role == 'student' %}
+    <nav class="nav-group" aria-label="My activity">
+      <p class="nav-title">My activity</p>
+      <a href="{% url 'my_memberships' %}" {% if page == 'my_memberships' %}aria-current="page"{% endif %}>My memberships</a>
+      <a href="{% url 'my_registrations' %}" {% if page == 'my_registrations' %}aria-current="page"{% endif %}>My registrations</a>
+      <a href="{% url 'attendance_history' %}" {% if page == 'attendance_history' %}aria-current="page"{% endif %}>Attendance history</a>
+    </nav>
+    {% endif %}
+
+    {% if role == 'officer' %}
+    <nav class="nav-group" aria-label="Manage">
+      <p class="nav-title">Manage</p>
+      <a href="{% url 'my_clubs' %}" {% if page == 'my_clubs' or page|slice:":7" == 'manage_' %}aria-current="page"{% endif %}>My clubs</a>
+      <a href="{% url 'report_memberships' %}" {% if page|slice:":7" == 'report_' %}aria-current="page"{% endif %}>Reports</a>
+    </nav>
+    {% elif role == 'admin' %}
+    <nav class="nav-group" aria-label="Administration">
+      <p class="nav-title">Administration</p>
+      <a href="{% url 'user_list' %}" {% if page|slice:":5" == 'user_' %}aria-current="page"{% endif %}>Users</a>
+      <a href="{% url 'category_list' %}" {% if page == 'category_list' %}aria-current="page"{% endif %}>Categories</a>
+      <a href="{% url 'admin_club_list' %}" {% if page|slice:":6" == 'admin_' or page|slice:":7" == 'manage_' %}aria-current="page"{% endif %}>Manage clubs</a>
+      <a href="{% url 'membership_list' %}" {% if page == 'membership_list' %}aria-current="page"{% endif %}>Memberships</a>
+      <a href="{% url 'report_memberships' %}" {% if page|slice:":7" == 'report_' %}aria-current="page"{% endif %}>Reports</a>
+    </nav>
+    {% endif %}
+
+    <div class="sidebar-user">
+      <a href="{% url 'profile' %}" {% if page == 'profile' %}aria-current="page"{% endif %}>{{ current_user.name }}</a>
+      <p class="role">{% if role == 'admin' %}Administrator{% elif role == 'officer' %}Club officer{% else %}Student{% endif %}</p>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit">Log out</button></form>
+    </div>
+  </div>
+</aside>
+{% endwith %}

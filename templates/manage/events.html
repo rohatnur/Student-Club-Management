@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ club.name }}: events{% endblock %}
+{% block content %}
+{% include "partials/club_tabs.html" %}
+<p><a class="btn" href="{% url 'manage_event_create' club.club_id %}">Create event</a></p>
+{% if events %}
+<div class="table-wrap"><table class="stack">
+  <thead><tr><th>Event</th><th>Starts</th><th class="num">Confirmed</th><th class="num">Places left</th><th class="num">Cancelled</th><th class="num">Attended</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for e in events %}
+    <tr>
+      <td data-label="Event">{{ e.title }}</td>
+      <td data-label="Starts">{{ e.start_at|date:"j M Y, H:i" }}</td>
+      <td data-label="Confirmed" class="num">{{ e.confirmed_count }} / {{ e.capacity }}</td>
+      <td data-label="Places left" class="num">{{ e.places_left }}</td>
+      <td data-label="Cancelled" class="num">{{ e.cancelled_count }}</td>
+      <td data-label="Attended" class="num">{{ e.attended_count }}</td>
+      <td data-label="Actions"><div class="actions">
+        <a class="btn btn-secondary btn-small" href="{% url 'manage_registrations' club.club_id e.event_id %}">Registrations</a>
+        <a class="btn btn-secondary btn-small" href="{% url 'manage_attendance' club.club_id e.event_id %}">Attendance</a>
+        <a class="btn btn-secondary btn-small" href="{% url 'manage_event_edit' club.club_id e.event_id %}">Edit</a>
+        {% if e.can_delete %}
+        <form method="post" action="{% url 'manage_event_delete' club.club_id e.event_id %}" data-confirm="Delete this event?">{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Delete</button></form>
+        {% endif %}
+      </div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="hint">Events with registrations cannot be deleted.</p>
+{% else %}<div class="empty">No events yet. Create the first one.</div>{% endif %}
+{% endblock %}

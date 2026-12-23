@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}New announcement{% else %}Edit announcement{% endif %}{% endblock %}
+{% block content %}
+{% include "partials/club_tabs.html" %}
+<section class="panel">
+  <h2>{% if is_new %}New announcement{% else %}Edit announcement{% endif %}</h2>
+  <form class="form" method="post" action="{% if is_new %}{% url 'manage_announcement_create' club.club_id %}{% else %}{% url 'manage_announcement_edit' club.club_id announcement.announcement_id %}{% endif %}">
+    {% csrf_token %}
+    <div class="field"><label for="title">Title</label><input id="title" name="title" value="{{ announcement.title }}" maxlength="150" required>{% if errors.title %}<p class="error">{{ errors.title }}</p>{% endif %}</div>
+    <div class="field"><label for="content">Message</label><textarea id="content" name="content" required>{{ announcement.content }}</textarea>{% if errors.content %}<p class="error">{{ errors.content }}</p>{% endif %}</div>
+    <div class="actions"><button class="btn" type="submit">{% if is_new %}Publish announcement{% else %}Save changes{% endif %}</button><a class="btn btn-secondary" href="{% url 'manage_announcements' club.club_id %}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

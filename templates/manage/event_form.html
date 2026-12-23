@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}Create event{% else %}Edit event{% endif %}{% endblock %}
+{% block content %}
+{% include "partials/club_tabs.html" %}
+<section class="panel">
+  <h2>{% if is_new %}Create event{% else %}Edit event{% endif %}</h2>
+  <form class="form" method="post" action="{% if is_new %}{% url 'manage_event_create' club.club_id %}{% else %}{% url 'manage_event_edit' club.club_id event.event_id %}{% endif %}">
+    {% csrf_token %}
+    <div class="field"><label for="title">Title</label><input id="title" name="title" value="{{ event.title }}" maxlength="150" required>{% if errors.title %}<p class="error">{{ errors.title }}</p>{% endif %}</div>
+    <div class="row">
+      <div class="field"><label for="start_at">Starts</label><input id="start_at" name="start_at" type="datetime-local" value="{% if event.start_at.year %}{{ event.start_at|date:'Y-m-d\TH:i' }}{% else %}{{ event.start_at }}{% endif %}" required>{% if errors.start_at %}<p class="error">{{ errors.start_at }}</p>{% endif %}</div>
+      <div class="field"><label for="end_at">Ends</label><input id="end_at" name="end_at" type="datetime-local" value="{% if event.end_at.year %}{{ event.end_at|date:'Y-m-d\TH:i' }}{% else %}{{ event.end_at }}{% endif %}" required>{% if errors.end_at %}<p class="error">{{ errors.end_at }}</p>{% endif %}</div>
+    </div>
+    <div class="field"><label for="capacity">Capacity</label><input id="capacity" name="capacity" type="number" min="{{ event.confirmed_count|default:1 }}" step="1" value="{{ event.capacity }}" required>
+      {% if event.confirmed_count %}<p class="hint">{{ event.confirmed_count }} confirmed, so capacity cannot go below that.</p>{% endif %}
+      {% if errors.capacity %}<p class="error">{{ errors.capacity }}</p>{% endif %}</div>
+    <div class="actions"><button class="btn" type="submit">{% if is_new %}Create event{% else %}Save changes{% endif %}</button><a class="btn btn-secondary" href="{% url 'manage_events' club.club_id %}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}
