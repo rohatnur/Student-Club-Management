@@ -1,9 +1,9 @@
-# Campus Clubs: kullanıcı arayüzü (frontend)
+# Campus Clubs: user interface (frontend)
 
-Django template + CSS + az miktarda JavaScript. Ek kütüphane, derleme adımı ve **yeni veritabanı tablosu yok**.
-Arayüz dili İngilizce, telefon ekranına uyumlu.
+Django templates + CSS + a small amount of JavaScript. No extra libraries, no build step and **no new database tables**.
+The interface is in English and works on phone screens.
 
-## 1. Önizleme (backend ve veritabanı gerekmez)
+## 1. Preview (no backend or database needed)
 
 ```bash
 pip install -r requirements.txt
@@ -11,114 +11,114 @@ cd preview
 python manage.py runserver
 ```
 
-Tarayıcıda http://127.0.0.1:8000 adresini aç. Parola olarak herhangi bir şey yazabilirsin:
+Open http://127.0.0.1:8000 in your browser. You can type anything as the password:
 
-| E-posta | Rol |
+| Email | Role |
 |---|---|
-| student@example.edu | Öğrenci |
-| officer@example.edu | Kulüp yöneticisi |
-| admin@example.edu | Sistem yöneticisi |
+| student@example.edu | Student |
+| officer@example.edu | Club officer |
+| admin@example.edu | System administrator |
 
-Veriler yalnızca önizleme için örnektir (`preview/preview_site/sample_data.py`). Formlar gönderilir ama hiçbir şey kaydedilmez. Gerçek CRUD, parola doğrulama, PostgreSQL bağlantısı ve transaction testleri bu ZIP'in kapsamı dışındadır.
-Parola kontrolü yoktur; `preview/` klasörü gerçek projeye **taşınmaz**.
+The data is sample data for the preview only (`preview/preview_site/sample_data.py`). Forms are submitted but nothing is saved. Real CRUD, password verification, the PostgreSQL connection and transaction tests are outside the scope of this ZIP.
+There is no password check; the `preview/` folder is **not moved** into the real project.
 
-## 2. Dosya yapısı
+## 2. File structure
 
 ```
 templates/
-  base.html               ortak iskelet
-  partials/               menü, durum etiketi, etkinlik kartı vb.
-  auth/ account/          giriş, profil
-  student/                kulüp, etkinlik, kayıt, duyuru, yoklama
-  manage/                 kulüp yöneticisi ekranları (admin de kullanır)
-  sysadmin/               yalnızca admin ekranları
-  reports/                5 rapor
+  base.html               shared layout
+  partials/               menu, status badge, event card, etc.
+  auth/ account/          login, profile
+  student/                clubs, events, registrations, announcements, attendance
+  manage/                 club officer screens (also used by admin)
+  sysadmin/               admin-only screens
+  reports/                5 reports
   403.html 404.html
 static/  css/ js/ fonts/
-preview/                  sadece deneme amaçlı
+preview/                  for trial purposes only
 ```
 
-## 3. Dokümandaki ekranların karşılığı
+## 3. Screens from the design document
 
-| Kod | Ekran | Template |
+| Code | Screen | Template |
 |---|---|---|
-| C01 | Giriş | auth/login.html |
-| C02 | Profil, parola | account/profile.html |
-| C03 | Çıkış | menüdeki "Log out" (POST) |
-| S01 | Kulüp listesi, detayı | student/club_list.html, club_detail.html |
-| S02 | Başvuru, üyeliklerim | student/club_detail.html, memberships.html |
-| S03 | Etkinlikler, kayıt olma | student/event_list.html, event_detail.html |
-| S04 | Kayıtlarım, iptal | student/registrations.html |
-| S05 | Duyurular | student/announcements.html |
-| S06 | Yoklama geçmişi | student/attendance.html |
-| O01 | Kulüplerim, düzenleme | manage/my_clubs.html, club_edit.html |
-| O02 | Başvurular, üyeler | manage/members.html |
-| O03 | Etkinlik yönetimi | manage/events.html, event_form.html |
-| O04 | Etkinlik kayıtları | manage/registrations.html |
-| O05 | Duyuru yönetimi | manage/announcements.html, announcement_form.html |
-| O06 | Yoklama alma | manage/attendance.html |
-| A01 | Kullanıcılar | sysadmin/users.html, user_form.html |
-| A02 | Kategoriler | sysadmin/categories.html |
-| A03 | Kulüpler | sysadmin/clubs.html, club_form.html |
-| A04 | Üyelikler, officer atama | sysadmin/memberships.html |
-| A05 | Kulüp kayıtları | manage/ ekranları (ekleme ve silme düğmeleri admin'e görünür) |
-| A06, R01-R05 | Raporlar | reports/ |
+| C01 | Login | auth/login.html |
+| C02 | Profile, password | account/profile.html |
+| C03 | Logout | "Log out" in the menu (POST) |
+| S01 | Club list, detail | student/club_list.html, club_detail.html |
+| S02 | Application, my memberships | student/club_detail.html, memberships.html |
+| S03 | Events, registering | student/event_list.html, event_detail.html |
+| S04 | My registrations, cancel | student/registrations.html |
+| S05 | Announcements | student/announcements.html |
+| S06 | Attendance history | student/attendance.html |
+| O01 | My clubs, editing | manage/my_clubs.html, club_edit.html |
+| O02 | Applications, members | manage/members.html |
+| O03 | Event management | manage/events.html, event_form.html |
+| O04 | Event registrations | manage/registrations.html |
+| O05 | Announcement management | manage/announcements.html, announcement_form.html |
+| O06 | Taking attendance | manage/attendance.html |
+| A01 | Users | sysadmin/users.html, user_form.html |
+| A02 | Categories | sysadmin/categories.html |
+| A03 | Clubs | sysadmin/clubs.html, club_form.html |
+| A04 | Memberships, assigning officers | sysadmin/memberships.html |
+| A05 | Club records | manage/ screens (add and delete buttons are visible to admin) |
+| A06, R01-R05 | Reports | reports/ |
 
-## 4. Backend'e bağlama (backend'i yazan arkadaş için)
+## 4. Connecting to the backend (for the teammate writing the backend)
 
-1. `templates/` ve `static/` klasörlerini Django projesine kopyala; `TEMPLATES["DIRS"]` ve `STATICFILES_DIRS` ayarlarına ekle.
-2. URL adlarını `preview/preview_site/urls.py` dosyasındakiyle **aynı** tut. Template'ler `{% url 'ad' id %}` kullanır.
-3. Context processor'lar: `request`, `messages` ve oturumdaki kullanıcıyı veren kendi işlevin:
+1. Copy the `templates/` and `static/` folders into the Django project; add them to `TEMPLATES["DIRS"]` and `STATICFILES_DIRS`.
+2. Keep the URL names **the same** as in `preview/preview_site/urls.py`. The templates use `{% url 'name' id %}`.
+3. Context processors: `request`, `messages` and your own function that returns the logged-in user:
 
 ```python
 def current_user_context(request):
-    # {"user_id": .., "name": .., "email": .., "role": ..} veya None
+    # {"user_id": .., "name": .., "email": .., "role": ..} or None
     return {"current_user": get_logged_in_user(request)}
 ```
 
-4. Ek tablo gerekmemesi için:
+4. So that no extra tables are needed:
 
 ```python
 SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
 MESSAGE_STORAGE = "django.contrib.messages.storage.cookie.CookieStorage"
 ```
 
-5. İşlem sonucunu `messages.success(...)` / `messages.error(...)` ile bildir. Form hatalarını
-   `errors = {"alan_adı": "mesaj", "form": "genel mesaj"}` olarak gönder.
-   Hatada formun dolu kalması için girilen değerleri ilgili nesneyle geri yolla (ör. `event`).
-6. Form alan adları sütun adlarıyla aynıdır. Ek alanlar: `password`, `new_password`, `confirm_password`. `current_password` JAD kararı gereği frontend formunda yoktur.
-7. Tarihleri metin değil `datetime` nesnesi olarak gönder.
+5. Report the result of an action with `messages.success(...)` / `messages.error(...)`. Send form errors
+   as `errors = {"field_name": "message", "form": "general message"}`.
+   To keep the form filled after an error, send the entered values back with the related object (e.g. `event`).
+6. Form field names are the same as the column names. Extra fields: `password`, `new_password`, `confirm_password`. Following the JAD decision, `current_password` is not in the frontend form.
+7. Send dates as `datetime` objects, not as text.
 
-### Her sayfanın beklediği veriler
+### Data each page expects
 
-Liste elemanları sözlük ya da nesne olabilir; anahtarlar sütun adlarıdır. Ek alanlar parantez içindedir.
+List items can be dictionaries or objects; keys are column names. Extra fields are in parentheses.
 
-| URL adı | Context |
+| URL name | Context |
 |---|---|
 | login | values, errors |
 | profile | profile (name, email, role) |
 | club_list | clubs (+category_name) |
-| club_detail | club (+category_name), membership veya None |
+| club_detail | club (+category_name), membership or None |
 | event_list | events (+club_name, confirmed_count, places_left) |
-| event_detail | event (+club_name, confirmed_count, places_left, has_started), registration veya None (+can_cancel) |
+| event_detail | event (+club_name, confirmed_count, places_left, has_started), registration or None (+can_cancel) |
 | my_memberships | memberships (+club_name) |
 | my_registrations | registrations (+event_title, start_at, can_cancel, can_register_again) |
 | attendance_history | records (event_id, event_title, start_at, attended_at) |
 | announcement_list | announcements (+club_name, author_name) |
 | my_clubs | clubs (+category_name, member_count, pending_count) |
-| manage_* (hepsi) | club (+category_name) |
+| manage_* (all) | club (+category_name) |
 | manage_members | pending, members (+name, email) |
 | manage_events | events (+confirmed_count, places_left, cancelled_count, attended_count, can_delete) |
-| manage_event_create / edit | event, is_new (yalnızca create) |
-| manage_registrations | event (+confirmed_count, places_left, cancelled_count, attended_count), registrations (+name, email, has_attendance), students (yalnızca admin) |
+| manage_event_create / edit | event, is_new (create only) |
+| manage_registrations | event (+confirmed_count, places_left, cancelled_count, attended_count), registrations (+name, email, has_attendance), students (admin only) |
 | manage_attendance | event, rows (registration_id, name, attendance_id, attended_at) |
 | manage_announcements | announcements (+author_name) |
-| manage_announcement_create / edit | announcement, is_new (yalnızca create) |
+| manage_announcement_create / edit | announcement, is_new (create only) |
 | user_list | users (+can_delete) |
-| user_create / edit | user_obj, is_new (yalnızca create) |
+| user_create / edit | user_obj, is_new (create only) |
 | category_list | categories (+club_count) |
 | admin_club_list | clubs (+category_name, can_delete) |
-| admin_club_create / edit | club, categories, is_new (yalnızca create) |
+| admin_club_create / edit | club, categories, is_new (create only) |
 | membership_list | memberships (+name, club_name), users, clubs |
 | report_memberships | rows (club_name, category_name, member_count), categories, filters |
 | report_places | rows (title, club_name, start_at, capacity, confirmed_count, places_left) |
@@ -126,20 +126,20 @@ Liste elemanları sözlük ya da nesne olabilir; anahtarlar sütun adlarıdır. 
 | report_activity | rows (club_name, event_count), filters (from, to) |
 | report_attendance | rows (title, club_name, confirmed_count, attended_count, rate) |
 
-Django ORM kullanılıyorsa `category_name`, `confirmed_count` gibi ek alanları `annotate()` ile üretmek gerekir.
-`can_delete`: bağlı hiçbir satır yoksa `True` (iptal edilmiş kayıtlar da bağlı sayılır).
+If you use the Django ORM, extra fields such as `category_name` and `confirmed_count` must be produced with `annotate()`.
+`can_delete`: `True` if there are no related rows (cancelled registrations also count as related).
 
-## 5. Backend'in sorumluluğunda olanlar
+## 5. Backend responsibilities
 
-Düğmeleri gizlemek **güvenlik değildir**. Her istekte şunlar sunucuda kontrol edilmeli (dokümanın 5. bölümü):
-rol ve kulüp yetkisi, kapasite (`SELECT FOR UPDATE`), tekrar eden başvuru/kayıt, onaylanmamış kayda yoklama,
-tarih ve durum geçerliliği, parola hash'leme.
+Hiding buttons is **not security**. The server must check the following on every request (section 5 of the document):
+role and club permission, capacity (`SELECT FOR UPDATE`), duplicate applications/registrations, attendance for an unconfirmed registration,
+date and status validity, password hashing.
 
-## 6. SQL sözleşmesi (doğrulandı)
+## 6. SQL contract (verified)
 
-Week 1 kaynak ZIP'indeki `03_schema.sql` ile aşağıdaki değerler doğrulandı. Orijinal SQL dosyası referans olarak `docs/reference/03_schema.sql` konumunda, değiştirilmeden bulunuyor; frontend çalıştırmak için SQL çalıştırılmaz.
+The values below were verified against `03_schema.sql` from the Week 1 source ZIP. The original SQL file is kept unchanged for reference at `docs/reference/03_schema.sql`; no SQL is run to start the frontend.
 
-| Sütun | Varsayılan değerler |
+| Column | Default values |
 |---|---|
 | users.role | student, officer, **admin** |
 | clubs.status | active, inactive |
@@ -147,22 +147,21 @@ Week 1 kaynak ZIP'indeki `03_schema.sql` ile aşağıdaki değerler doğrulandı
 | memberships.status | pending, approved, rejected, withdrawn |
 | event_registrations.status | confirmed, cancelled |
 
-Son JAD belgesi ile uyumlu olarak:
-- Liste ekranlarında kapsam dışı arama/filtreler yok; R01, R03 ve R04 rapor filtreleri korunur.
-- Kulüp/etkinlik liste kartlarında üyelik/kayıt durum etiketi yok; kulüp detayında etkinlik ve duyuru listesi yok.
-- C02 yeni parola ve tekrar alanları, eşleşme kontrolü; mevcut parola alanı yok.
-- S02 yalnızca student; A04 formunda status; O03/O04 dört sayaç.
-- Tüm URL adları korunmuştur. Gerçek backend ekibinin dört sayacı ve yetkili context'i sağlaması gerekir.
+In line with the final JAD document:
+- List screens have no out-of-scope search/filters; the R01, R03 and R04 report filters are kept.
+- Club/event list cards have no membership/registration status badge; the club detail page has no event or announcement list.
+- C02 has new password and confirm fields with a match check; there is no current password field.
+- S02 is for students only; the A04 form has status; O03/O04 have four counters.
+- All URL names are preserved. The real backend team must provide the four counters and the authorized context.
 
-## 7. Testler ve kapsam
+## 7. Tests and scope
 
 ```bash
 python tests/test_preview.py
 ```
 
-Bu test 3 rolün sayfalarını, şablon linklerini, CSRF'li POST form adreslerini, rol kısıtlamalarını, örnek raporları ve sayaçları kontrol eder. Gerçek backend, şifre doğrulama ve kalıcı CRUD yapmaz.
+This test checks the pages of the 3 roles, template links, CSRF-protected POST form addresses, role restrictions, sample reports and counters. It does not cover a real backend, password verification or persistent CRUD.
 
-İsteğe bağlı tarayıcı testi: Playwright ve Chromium kurulu olduğunda `python tests/browser_preview.py`. Gerekirse `CHROMIUM_PATH` ortam değişkenini Chromium çalıştırılabilir dosyasına ayarla. Bu paketler uygulamanın çalışması için gerekli değildir. Test kodu ve sonuçları `tests/` ve `docs/` içinde.
+Optional browser test: with Playwright and Chromium installed, run `python tests/browser_preview.py`. If needed, set the `CHROMIUM_PATH` environment variable to your Chromium executable. These packages are not needed to run the application. Test code and results are in `tests/` and `docs/`.
 
-`preview/` yalnızca test/önizlemedir. Gerçek projeye yalnızca `templates/` ve `static/` aktarılır; üretim URL/view entegrasyonu mevcut backend ile yapılır. Gerçek parola, .env ve seed paylaşılmaz. `docs/reference/03_schema.sql` belgelerdeki SQL kaynağıdır; değiştirilmemiştir ve otomatik çalıştırılmaz. `docs/FE_GOREV_KONTROLU.md` hangi görevlerin frontend düzeyinde doğrulandığını açıklar.
-
+`preview/` is for testing/preview only. Only `templates/` and `static/` are moved into the real project; production URL/view integration is done with the existing backend. Real passwords, .env and seed data are not shared. `docs/reference/03_schema.sql` is the SQL source from the documents; it has not been changed and is not run automatically. `docs/FE_GOREV_KONTROLU.md` explains which tasks were verified at frontend level.
