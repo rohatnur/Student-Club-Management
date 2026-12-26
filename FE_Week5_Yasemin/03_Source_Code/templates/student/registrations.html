@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}My registrations{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My registrations</h1><p>Events you registered for, with their status.</p></div></div>
+{% if registrations %}
+<div class="table-wrap"><table class="table table-wide">
+  <thead><tr><th scope="col">Event</th><th scope="col">Club</th><th scope="col">Starts</th><th scope="col">Status</th><th scope="col">Attendance</th><th scope="col">Actions</th></tr></thead>
+  <tbody>
+  {% for row in registrations %}
+    <tr>
+      <td data-label="Event">{% if row.event.club.status == "active" %}<a href="{% url 'event_detail' row.event_id %}">{{ row.event.title }}</a>{% else %}{{ row.event.title }}{% endif %}</td>
+      <td data-label="Club">{{ row.event.club.name }}</td>
+      <td data-label="Starts">{{ row.event.start_at|date:"j M Y, H:i" }}</td>
+      <td data-label="Status">{% include "partials/badge.html" with value=row.status %}</td>
+      <td data-label="Attendance">{% if row.status == "cancelled" %}-{% elif row.attended %}Attended{% else %}Not marked{% endif %}</td>
+      <td data-label="Actions">
+        {% if row.student_can_cancel %}
+        <form method="post" action="{% url 'registration_cancel' row.pk %}" data-confirm="Cancel your registration for this event?" data-once>{% csrf_token %}<input type="hidden" name="next" value="registrations"><button class="btn btn-danger btn-small" type="submit">Cancel</button></form>
+        {% elif row.can_confirm %}
+        <form method="post" action="{% url 'event_register' row.event_id %}" data-once>{% csrf_token %}<input type="hidden" name="next" value="registrations"><button class="btn btn-primary btn-small" type="submit">Register again</button></form>
+        {% else %}<span class="muted">-</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<div class="empty">You have not registered for any event yet. <a href="{% url 'event_list' %}">Browse upcoming events</a></div>{% endif %}
+{% endblock %}
