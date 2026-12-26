@@ -1,0 +1,12 @@
+{% extends "ui/crud_list.html" %}
+{% block after_table %}
+<section class="panel" aria-labelledby="assign-h">
+  <h2 id="assign-h">Officer assignment</h2>
+  <p>Each club has one assigned officer, who manages its details, applications and events.</p>
+  {% with columns=officer_columns rows=officer_rows caption="Officer assignment" empty_text="No clubs yet." %}
+  {% include "ui/_table.html" %}
+  {% endwith %}
+  <h3>Assign or change officer</h3>
+  {% include "ui/_form.html" with form=assign_form form_action=assign_url submit_label="Assign officer" hide_required=True %}
+</section>
+{% endblock %}

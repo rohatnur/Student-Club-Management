@@ -1,0 +1,19 @@
+{% extends "ui/base.html" %}
+{% block title %}Clubs{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Clubs</h1></div>
+{% if clubs %}
+<ul class="cards">
+  {% for c in clubs %}
+  <li class="card">
+    <h2><a href="{{ c.url }}">{{ c.name }}</a></h2>
+    <p class="meta">{{ c.category }}</p>
+    <p>{{ c.description|truncatechars:140 }}</p>
+    {% if c.membership %}<p><span class="badge badge-{{ c.membership.status }}">{{ c.membership.label }}</span></p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty"><p>No active clubs yet. Check back soon.</p></div>
+{% endif %}
+{% endblock %}

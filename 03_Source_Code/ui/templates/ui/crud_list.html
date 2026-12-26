@@ -1,0 +1,10 @@
+{% extends "ui/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ title }}</h1>
+  {% if create_url %}<a class="btn btn-primary" href="{{ create_url }}">{{ create_label }}</a>{% endif %}
+</div>
+{% include "ui/_table.html" %}
+{% block after_table %}{% endblock %}
+{% endblock %}

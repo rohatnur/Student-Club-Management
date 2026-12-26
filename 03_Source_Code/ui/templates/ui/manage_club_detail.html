@@ -1,0 +1,31 @@
+{% extends "ui/base.html" %}
+{% block title %}{{ club.name }}{% endblock %}
+{% block content %}
+<p class="back"><a href="{{ back_url }}">Back to clubs</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ club.name }}</h1>
+    <p class="meta">{{ category }} - <span class="badge badge-{{ club.status }}">{{ club_status_label }}</span></p>
+  </div>
+</div>
+
+<section class="panel" aria-labelledby="details-h">
+  <h2 id="details-h">Club details</h2>
+  <p class="legend">Fields marked * are required.</p>
+  {% include "ui/_form.html" %}
+</section>
+
+<section class="panel" aria-labelledby="pending-h">
+  <h2 id="pending-h">Pending requests</h2>
+  {% with columns=pending_columns rows=pending_rows caption="Pending requests" empty_text="No pending requests." %}
+  {% include "ui/_table.html" %}
+  {% endwith %}
+</section>
+
+<section class="panel" aria-labelledby="members-h">
+  <h2 id="members-h">Members</h2>
+  {% with columns=member_columns rows=member_rows caption="Active members" empty_text="No active members yet." %}
+  {% include "ui/_table.html" %}
+  {% endwith %}
+</section>
+{% endblock %}

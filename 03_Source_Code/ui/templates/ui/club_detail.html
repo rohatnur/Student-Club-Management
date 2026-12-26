@@ -1,0 +1,45 @@
+{% extends "ui/base.html" %}
+{% block title %}{{ club.name }}{% endblock %}
+{% block content %}
+<p class="back"><a href="{% url 'ui:clubs' %}">Back to clubs</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ club.name }}</h1>
+    <p class="meta">{{ category }}{% if club.status != "active" %} - <span class="badge badge-inactive">Inactive</span>{% endif %}</p>
+  </div>
+  {% if can_manage %}<a class="btn" href="{% url 'ui:manage_club_detail' club.id %}">Manage this club</a>{% endif %}
+</div>
+<p class="prose">{{ club.description|default:"This club has no description yet." }}</p>
+
+{% if is_student %}
+<section class="panel" aria-labelledby="membership-h">
+  <h2 id="membership-h">Your membership</h2>
+  {% if not membership %}
+    <p>You have not applied to this club.</p>
+    <form method="post" action="{% url 'ui:club_apply' club.id %}">{% csrf_token %}<button type="submit" class="btn btn-primary">Apply to join</button></form>
+  {% else %}
+    <p><span class="badge badge-{{ membership.status }}">{{ membership.label }}</span></p>
+    {% if membership.status == "pending" %}
+      <p>An officer will review your application.</p>
+    {% elif membership.status == "active" %}
+      <p>You are a member of this club.</p>
+    {% elif membership.status == "rejected" %}
+      <p>Your application was not approved. You can apply again.</p>
+    {% else %}
+      <p>You withdrew from this club. You can apply again.</p>
+    {% endif %}
+    {% if membership.status == "pending" or membership.status == "active" %}
+      <form method="post" action="{% url 'ui:membership_withdraw' membership.id %}" data-confirm="Withdraw from {{ club.name }}?">
+        {% csrf_token %}<input type="hidden" name="next" value="{% url 'ui:club_detail' club.id %}">
+        <button type="submit" class="btn btn-danger">Withdraw</button>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'ui:membership_reapply' membership.id %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{% url 'ui:club_detail' club.id %}">
+        <button type="submit" class="btn btn-primary">Reapply</button>
+      </form>
+    {% endif %}
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

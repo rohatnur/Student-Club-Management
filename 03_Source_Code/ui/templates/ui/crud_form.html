@@ -1,0 +1,7 @@
+{% extends "ui/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1></div>
+<p class="legend">Fields marked * are required.</p>
+{% include "ui/_form.html" %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "ui/base.html" %}
+{% block title %}My memberships{% endblock %}
+{% block content %}
+<div class="page-head"><h1>My memberships</h1></div>
+{% with title="My memberships" %}
+{% include "ui/_table.html" %}
+{% endwith %}
+{% if not rows %}<p><a class="btn btn-primary" href="{{ browse_url }}">Browse clubs</a></p>{% endif %}
+{% endblock %}

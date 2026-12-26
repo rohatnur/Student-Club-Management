@@ -1,0 +1,39 @@
+{% if rows %}
+<div class="table-wrap">
+  <table class="table">
+    <caption class="sr-only">{% if caption %}{{ caption }}{% else %}{{ title }}{% endif %}</caption>
+    <thead>
+      <tr>
+        {% for col in columns %}<th scope="col">{{ col }}</th>{% endfor %}
+        <th scope="col"><span class="sr-only">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        {% for c in row.cells %}
+        <td>{% if c.href %}<a href="{{ c.href }}">{{ c.text }}</a>{% elif c.badge %}<span class="badge badge-{{ c.badge }}">{{ c.text }}</span>{% else %}{{ c.text }}{% endif %}</td>
+        {% endfor %}
+        <td class="actions"><div class="action-row">
+          {% for a in row.actions %}
+            {% if a.kind == "link" %}
+              <a class="btn btn-small" href="{{ a.url }}">{{ a.label }}</a>
+            {% elif a.kind == "post" %}
+              <form method="post" action="{{ a.url }}"{% if a.confirm %} data-confirm="{{ a.confirm }}"{% endif %}>
+                {% csrf_token %}
+                {% if a.field_name %}<input type="hidden" name="{{ a.field_name }}" value="{{ a.field_value }}">{% endif %}
+                <button type="submit" class="btn btn-small{% if a.danger %} btn-danger{% endif %}">{{ a.label }}</button>
+              </form>
+            {% else %}
+              <span class="note">{{ a.label }}</span>
+            {% endif %}
+          {% endfor %}
+        </div></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty"><p>{{ empty_text }}</p></div>
+{% endif %}

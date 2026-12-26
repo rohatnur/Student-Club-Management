@@ -1,0 +1,40 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Student Club Management{% endblock %} - Student Club Management</title>
+  <link rel="stylesheet" href="{% static 'ui/css/main.css' %}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="{% url 'ui:home' %}">Student Club Management</a>
+    {% if ui_user %}
+    <div class="who">
+      <span>{{ ui_user.full_name }}</span>
+      <span class="badge badge-{{ ui_user.role }}">{{ ui_user.role|capfirst }}</span>
+      <form method="post" action="{% url 'ui:logout' %}">{% csrf_token %}<button type="submit" class="btn btn-link">Log out</button></form>
+    </div>
+    {% endif %}
+  </header>
+  {% if ui_menu %}
+  <nav class="nav" aria-label="Main">
+    <ul>
+      {% for item in ui_menu %}
+      <li><a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+  <main id="main" class="wrap">
+    {% if messages %}
+    <div class="messages" role="status">
+      {% for m in messages %}<p class="msg msg-{{ m.tags }}">{{ m }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{% static 'ui/js/ui.js' %}" defer></script>
+</body>
+</html>

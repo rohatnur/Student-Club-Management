@@ -1,0 +1,11 @@
+{% extends "ui/base.html" %}
+{% block title %}{{ page.title }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ page.title }}</h1></div>
+{% if event %}<p class="meta">Event: {{ event.title }}</p>{% endif %}
+<div class="empty">
+  <p><strong>This screen is not available yet.</strong> It is planned for Week {{ page.week }} ({{ page.code }}).</p>
+  <p>{{ page.text }}</p>
+  <p><a class="btn" href="{{ back_url }}">Go back</a></p>
+</div>
+{% endblock %}
