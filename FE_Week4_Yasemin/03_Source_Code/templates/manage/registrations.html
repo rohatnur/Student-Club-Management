@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }}: registrations{% endblock %}
+{% block content %}
+{% include "partials/club_tabs.html" %}
+<p><a href="{% url 'manage_events' club.pk %}">Back to events</a></p>
+<div class="page-head"><div><h2>{{ event.title }}: registrations</h2><p>{{ event.start_at|date:"l, j F Y, H:i" }}</p></div><a class="btn btn-primary" href="{% url 'manage_attendance' club.pk event.pk %}">Manage attendance</a></div>
+<div class="counters">
+  <div class="counter"><strong>{{ event.confirmed }} / {{ event.capacity }}</strong><span>Confirmed</span></div>
+  <div class="counter"><strong>{{ event.places_left }}</strong><span>Places left</span></div>
+  <div class="counter"><strong>{{ event.cancelled }}</strong><span>Cancelled</span></div>
+  <div class="counter"><strong>{{ event.attended }}</strong><span>Attended</span></div>
+</div>
+{% if current_user.role == "admin" %}
+<section class="panel">
+  <h2>Add a registration</h2>
+  {% if students %}
+  <form method="post" action="{% url 'manage_registration_create' club.pk event.pk %}" class="inline-form" data-once>
+    {% csrf_token %}
+    <div class="field grow"><label for="student">Student</label>
+      <select name="user_id" id="student" required>
+        <option value="">Choose a student</option>
+        {% for student in students %}<option value="{{ student.pk }}">{{ student.name }} ({{ student.email }})</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Create registration</button>
+  </form>
+  {% else %}<p class="muted">No students are available to add.</p>{% endif %}
+</section>
+{% endif %}
+<h2>Registered students</h2>
+{% if registrations %}
+<div class="table-wrap"><table class="table table-wide">
+  <thead><tr><th scope="col">Student</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Attendance</th><th scope="col">Registered</th><th scope="col">Actions</th></tr></thead>
+  <tbody>
+  {% for row in registrations %}
+    <tr>
+      <td data-label="Student">{{ row.user.name }}</td>
+      <td data-label="Email">{{ row.user.email }}</td>
+      <td data-label="Status">{% include "partials/badge.html" with value=row.status %}</td>
+      <td data-label="Attendance">{% if row.status == "cancelled" %}-{% elif row.attended %}Attended{% else %}Not marked{% endif %}</td>
+      <td data-label="Registered">{{ row.registered_at|date:"j M Y, H:i" }}</td>
+      <td data-label="Actions"><div class="actions">
+        {% if row.can_cancel or row.can_confirm %}
+        <form method="post" action="{% url 'manage_registration_update' club.pk event.pk row.pk %}" {% if row.can_cancel %}data-confirm="Cancel this registration?" {% endif %}data-once>{% csrf_token %}
+          {% if row.can_cancel %}<button class="btn btn-small" name="status" value="cancelled" type="submit">Cancel</button>{% else %}<button class="btn btn-small" name="status" value="confirmed" type="submit">Confirm again</button>{% endif %}
+        </form>
+        {% endif %}
+        {% if current_user.role == "admin" and row.can_delete %}
+        <form method="post" action="{% url 'manage_registration_delete' club.pk event.pk row.pk %}" data-confirm="Delete this registration?" data-once>{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Delete</button></form>
+        {% endif %}
+        {% if not row.can_cancel and not row.can_confirm and not row.can_delete %}<span class="muted">-</span>{% endif %}
+      </div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="hint">Cancelled registrations do not use a place.</p>
+{% else %}<div class="empty">No registrations yet.</div>{% endif %}
+{% endblock %}
