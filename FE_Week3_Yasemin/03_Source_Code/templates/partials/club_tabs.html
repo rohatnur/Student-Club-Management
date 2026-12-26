@@ -1,0 +1,10 @@
+{% with page=request.resolver_match.url_name %}
+{% if current_user.role == 'admin' %}<a class="back" href="{% url 'admin_club_list' %}">Back to manage clubs</a>{% else %}<a class="back" href="{% url 'my_clubs' %}">Back to my clubs</a>{% endif %}
+<div class="page-head"><div><h1>{{ club.name }}</h1></div>{% block head_action %}{% endblock %}</div>
+<nav class="tabs" aria-label="Club management">
+  <a href="{% url 'manage_club_edit' club.club_id %}" {% if page == 'manage_club_edit' %}aria-current="page"{% endif %}>Details</a>
+  <a href="{% url 'manage_members' club.club_id %}" {% if page == 'manage_members' %}aria-current="page"{% endif %}>Members</a>
+  <a href="{% url 'manage_events' club.club_id %}" {% if page|slice:":12" == 'manage_event' or page|slice:":19" == 'manage_registration' %}aria-current="page"{% endif %}>Events</a>
+  <a href="{% url 'manage_announcements' club.pk %}" {% if page|slice:":19" == "manage_announcement" %}aria-current="page"{% endif %}>Announcements</a>
+</nav>
+{% endwith %}

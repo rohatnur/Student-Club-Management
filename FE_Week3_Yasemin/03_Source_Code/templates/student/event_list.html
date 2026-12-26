@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Events{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Upcoming events</h1><p>{% if current_user.role == 'student' %}Register here, or open an event for its details.{% else %}Open an event to see its date and capacity.{% endif %}</p></div></div>
+<div class="ticket-list">
+  {% for event in events %}{% include "partials/ticket.html" %}{% empty %}<div class="empty">No upcoming events yet. <a href="{% url 'event_list' %}">Show all events</a></div>{% endfor %}
+</div>
+{% endblock %}
