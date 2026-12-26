@@ -5,7 +5,7 @@ from .verify_seeded_sprint1 import Command as SeedCommand
 
 
 class Command(SeedCommand):
-    help = "Check the seed, database rules and full three-role workflow on a new empty test database."
+    help = "Legacy alias for verify_final; includes the seeded three-role workflow."
 
     def check_ui(self, db):
         super().check_ui(db)

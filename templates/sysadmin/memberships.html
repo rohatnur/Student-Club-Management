@@ -4,7 +4,7 @@
 <div class="page-head"><div><h1>Memberships</h1><p>Add members, assign officers and change statuses.</p></div></div>
 <section class="panel">
   <h2>Add membership or assign officer</h2>
-  <form data-validate class="filters" method="post" action="{% url 'membership_create' %}" style="margin:0">
+  <form data-once data-validate class="filters" method="post" action="{% url 'membership_create' %}" style="margin:0">
     {% csrf_token %}
     <div class="field grow"><label for="user_id">User</label><select id="user_id" name="user_id" required><option value="">Choose a user</option>{% for u in users %}<option value="{{ u.user_id }}">{{ u.name }} ({{ u.role }})</option>{% endfor %}</select></div>
     <div class="field"><label for="club_id">Club</label><select id="club_id" name="club_id" required><option value="">Choose a club</option>{% for c in clubs %}<option value="{{ c.club_id }}">{{ c.name }}</option>{% endfor %}</select></div>
@@ -23,7 +23,7 @@
   {% for m in memberships %}
     <tr>
       <td data-label="User">{{ m.name }}</td><td data-label="Club">{{ m.club_name }}</td>
-      <td data-label="Role and status"><form data-validate class="inline-form" method="post" action="{% url 'membership_update' m.membership_id %}">{% csrf_token %}
+      <td data-label="Role and status"><form data-once data-validate class="inline-form" method="post" action="{% url 'membership_update' m.membership_id %}">{% csrf_token %}
         <select name="membership_role" aria-label="Club role"><option value="member" {% if m.membership_role == 'member' %}selected{% endif %}>Member</option><option value="officer" {% if m.membership_role == 'officer' %}selected{% endif %}>Officer</option></select>
         <select name="status" aria-label="Status">
           <option value="pending" {% if m.status == 'pending' %}selected{% endif %}>Pending</option>
@@ -31,7 +31,7 @@
           <option value="rejected" {% if m.status == 'rejected' %}selected{% endif %}>Rejected</option>
           <option value="withdrawn" {% if m.status == 'withdrawn' %}selected{% endif %}>Withdrawn</option></select>
         <button class="btn btn-small" type="submit">Save</button></form></td>
-      <td data-label="Delete"><form method="post" action="{% url 'membership_delete' m.membership_id %}" data-confirm="Delete this membership?">{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Delete</button></form></td>
+      <td data-label="Delete"><form data-once method="post" action="{% url 'membership_delete' m.membership_id %}" data-confirm="Delete this membership?">{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Delete</button></form></td>
     </tr>
   {% endfor %}
   </tbody>

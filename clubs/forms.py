@@ -74,6 +74,14 @@ class MembershipForm(forms.Form):
         return data
 
 
+class EventSearchForm(forms.Form):
+    tag = forms.CharField(max_length=30, required=False)
+    location = forms.CharField(max_length=150, required=False)
+
+    def clean_tag(self):
+        return " ".join(self.cleaned_data["tag"].split()).lower()
+
+
 class EventForm(forms.Form):
     club = forms.ModelChoiceField(queryset=Club.objects.all())
     title = forms.CharField(max_length=150)
@@ -85,6 +93,29 @@ class EventForm(forms.Form):
         widget=forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}))
 
     capacity = forms.IntegerField(max_value=2147483647, min_value=-2147483648)
+    location = forms.CharField(max_length=150, required=False)
+    tags = forms.CharField(max_length=200, required=False)
+    requirements = forms.CharField(max_length=300, required=False)
+
+    def clean_tags(self):
+        tags = []
+        for value in self.cleaned_data["tags"].split(","):
+            tag = " ".join(value.split()).lower()
+            if tag and tag not in tags:
+                tags.append(tag)
+        if len(tags) > 5 or any(len(tag) > 30 for tag in tags):
+            raise forms.ValidationError("Use at most 5 tags of up to 30 characters each.")
+        return tags
+
+    def clean(self):
+        data = super().clean()
+        keys = ("location", "tags", "requirements")
+        # Older forms without these inputs must not erase event details.
+        if any(key in self.data for key in keys):
+            data["details"] = {key: data.get(key) for key in keys if key in self.data}
+        for key in keys:
+            data.pop(key, None)
+        return data
 
     def __init__(self, *args, club_queryset=None, **kwargs):
         super().__init__(*args, **kwargs)

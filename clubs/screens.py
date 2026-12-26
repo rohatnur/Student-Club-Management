@@ -16,7 +16,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from .access import assigned_club_ids, require_roles, start_session
 from .errors import database_message
-from .forms import LoginForm, ProfileForm, UserForm, CategoryForm, ClubForm, OfficerClubForm, MembershipForm, EventForm, RegistrationCreateForm, RegistrationStatusForm, AnnouncementForm, AttendanceForm, ReportFilterForm
+from .forms import LoginForm, ProfileForm, UserForm, CategoryForm, ClubForm, OfficerClubForm, MembershipForm, EventForm, RegistrationCreateForm, RegistrationStatusForm, AnnouncementForm, AttendanceForm, ReportFilterForm, EventSearchForm
 from .models import User, Category, Club, Membership, Event, EventRegistration, Announcement, Attendance
 from .services import save_form, check_legacy_email, DUMMY_HASH, change_registration, save_attendance, remove_attendance
 from .reports import build_reports, report_defaults
@@ -135,6 +135,7 @@ def logout(request):
 def profile(request):
     user = request.current_user
     values = {"name": user.name, "email": user.email, "role": user.role}
+    errors = {}
     if request.method == "POST":
         form = ProfileForm(request.POST)
         if form.is_valid():
@@ -153,9 +154,9 @@ def profile(request):
                 messages.success(request, "Profile updated.")
                 return redirect("profile")
         else:
-            notify_errors(request, form)
+            errors = errors_of(form)
         values.update(name=request.POST.get("name", ""), email=request.POST.get("email", ""))
-    return render(request, "account/profile.html", {"profile": values})
+    return render(request, "account/profile.html", {"profile": values, "errors": errors})
 
 
 @require_roles()
@@ -232,8 +233,8 @@ def my_memberships(request):
 @require_roles("student")
 @require_POST
 def membership_withdraw(request, membership_id):
-    changed = Membership.objects.filter(pk=membership_id, user=request.current_user, status="pending", membership_role="member").update(status="withdrawn")
-    (messages.success if changed else messages.error)(request, "Application withdrawn." if changed else "This application cannot be withdrawn.")
+    changed = Membership.objects.filter(pk=membership_id, user=request.current_user, status__in=("pending", "approved"), membership_role="member").update(status="withdrawn")
+    (messages.success if changed else messages.error)(request, "Membership withdrawn." if changed else "This membership cannot be withdrawn.")
     return redirect("my_memberships")
 
 
@@ -279,11 +280,16 @@ def manage_members(request, club_id):
 def manage_membership_decide(request, club_id, membership_id):
     club = club_scope(request, club_id)
     status = request.POST.get("status")
-    if status not in ("approved", "rejected"):
+    if status not in ("approved", "rejected", "withdrawn"):
         raise PermissionDenied()
     row = get_object_or_404(Membership, pk=membership_id, club=club, membership_role="member")
-    changed = Membership.objects.filter(pk=row.pk, status="pending").update(status=status)
-    (messages.success if changed else messages.error)(request, "Application updated." if changed else "Application is no longer pending.")
+    expected = "approved" if status == "withdrawn" else "pending"
+    changed = Membership.objects.filter(pk=row.pk, status=expected).update(status=status)
+    if status == "withdrawn":
+        text = "Member removed." if changed else "This person is no longer an approved member."
+    else:
+        text = "Application updated." if changed else "Application is no longer pending."
+    (messages.success if changed else messages.error)(request, text)
     return redirect("manage_members", club_id)
 
 
@@ -474,11 +480,18 @@ def manage_event_form(request, club_id, event_id=None):
         except (ValidationError, IntegrityError) as exc:
             form.add_error(None, error_text(exc))
     values = event or {"capacity": 1}
+    if event:
+        details = event.details or {}
+        event.location = details.get("location", "")
+        event.tags = ", ".join(str(tag) for tag in (details.get("tags") or []))
+        event.requirements = details.get("requirements", "")
     if request.method == "POST":
-        values = {name: data.get(name, "") for name in ("title", "start_at", "end_at", "capacity")}
+        values = {name: data.get(name, "") for name in (
+            "title", "start_at", "end_at", "capacity", "location", "tags", "requirements")}
         if event:
             values.update(event_id=event.pk, confirmed_count=event.confirmed_count)
-    return render(request, "manage/event_form.html", {"club": club, "event": values, "is_new": event is None, "errors": errors_of(form)})
+    return render(request, "manage/event_form.html", {
+        "club": club, "event": values, "is_new": event is None, "errors": errors_of(form)})
 
 
 @require_roles(*MANAGERS)
@@ -506,9 +519,22 @@ def manage_event_delete(request, club_id, event_id):
 
 @require_roles()
 def event_list(request):
-    events = [decorate_event(e) for e in event_rows(Event.objects.filter(club__status="active", start_at__gt=timezone.now()))]
+    form = EventSearchForm(request.GET)
+    queryset = Event.objects.filter(club__status="active", start_at__gt=timezone.now())
+    tag = ""
+    if form.is_valid():
+        tag = form.cleaned_data["tag"]
+        location = form.cleaned_data["location"]
+        if tag:
+            queryset = queryset.filter(details__contains={"tags": [tag]})
+        if location:
+            queryset = queryset.filter(details__location__iexact=location)
+    else:
+        queryset = queryset.none()
+        notify_errors(request, form)
+    events = [decorate_event(e) for e in event_rows(queryset)]
     add_own_registration(request, events)
-    return render(request, "student/event_list.html", {"events": events})
+    return render(request, "student/event_list.html", {"events": events, "tag": tag})
 
 
 @require_roles()
@@ -550,9 +576,13 @@ def registration_rows(qs):
 
 @require_roles("student")
 def my_registrations(request):
-    return render(request, "student/registrations.html", {
-        "registrations": registration_rows(EventRegistration.objects.filter(user=request.current_user))
-    })
+    rows = registration_rows(EventRegistration.objects.filter(user=request.current_user))
+    for row in rows:
+        row.can_cancel = row.student_can_cancel
+        if row.can_confirm:
+            row.can_confirm = EventRegistration.objects.filter(
+                event_id=row.event_id, status="confirmed").count() < row.event.capacity
+    return render(request, "student/registrations.html", {"registrations": rows})
 
 
 @require_roles("student")

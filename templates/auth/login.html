@@ -3,7 +3,7 @@
 {% block content %}
 <section class="narrow">
   <h1>Log in</h1>
-  <form data-validate class="form" data-validate method="post" action="{% url 'login' %}">
+  <form data-validate class="form" method="post" action="{% url 'login' %}">
     {% csrf_token %}
     <div class="field">
       <label for="email">Email</label>

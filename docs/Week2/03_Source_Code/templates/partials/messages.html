@@ -1,0 +1,6 @@
+{% if messages or errors.form %}
+<div class="messages" role="status">
+  {% for message in messages %}<p class="msg msg-{{ message.tags }}">{{ message }}</p>{% endfor %}
+  {% if errors.form %}<p class="msg msg-error" role="alert">{{ errors.form }}</p>{% endif %}
+</div>
+{% endif %}

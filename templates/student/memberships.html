@@ -14,9 +14,11 @@
       <td data-label="Date">{{ m.joined_at|date:"j M Y"|default:"-" }}</td>
       <td data-label="Action">
         {% if m.status == 'pending' %}
-          <form method="post" action="{% url 'membership_withdraw' m.membership_id %}" data-confirm="Withdraw your application?">{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Withdraw</button></form>
+          <form data-once method="post" action="{% url 'membership_withdraw' m.membership_id %}" data-confirm="Withdraw your application?">{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Withdraw</button></form>
+        {% elif m.membership_role == 'member' and m.status == 'approved' %}
+          <form data-once method="post" action="{% url 'membership_withdraw' m.membership_id %}" data-confirm="Leave this club?">{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Leave</button></form>
         {% elif m.membership_role == 'member' and m.status != 'approved' and m.club.status == 'active' %}
-          <form method="post" action="{% url 'membership_apply' m.club_id %}">{% csrf_token %}<button class="btn btn-small" type="submit">Apply again</button></form>
+          <form data-once method="post" action="{% url 'membership_apply' m.club_id %}">{% csrf_token %}<button class="btn btn-small" type="submit">Apply again</button></form>
         {% else %}<span class="muted">-</span>{% endif %}
       </td>
     </tr>

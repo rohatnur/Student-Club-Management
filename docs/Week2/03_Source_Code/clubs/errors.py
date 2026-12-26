@@ -1,0 +1,26 @@
+"""Translate actual PostgreSQL constraint errors into friendly messages."""
+
+
+def database_message(error):
+    cause = error.__cause__
+    code = getattr(cause, "sqlstate", None)
+    diag = getattr(cause, "diag", None)
+    constraint = getattr(diag, "constraint_name", "")
+    if code == "23505":
+        return {
+            "users_email_key": "This email is already in use.",
+            "categories_name_key": "A category with this name already exists.",
+            "clubs_name_key": "A club with this name already exists.",
+            "memberships_user_id_club_id_key": "This user already has a membership for this club.",
+        }.get(constraint, "This record already exists.")
+    if code == "23503":
+        return "This record cannot be changed or deleted because related records exist."
+    if code == "23514":
+        if constraint == "events_capacity_check":
+            return "Capacity must be greater than zero."
+        if constraint == "events_check":
+            return "End time must be after start time."
+        return "The value does not meet the database rules. Check the form."
+    if code == "23502":
+        return "A required value is missing."
+    return "The database rejected this change. Please check the input."

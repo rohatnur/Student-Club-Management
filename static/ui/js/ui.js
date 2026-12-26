@@ -16,13 +16,13 @@
   function messageFor(el) {
     var v = el.validity;
     var label = labelText(el);
+    if (v.badInput) return el.type === "number" ? label + " must be a number." : "Enter a complete, valid value for " + label.toLowerCase() + ".";
     if (v.valueMissing) {
       return el.tagName === "SELECT" ? "Select a " + label.toLowerCase() + "." : label + " is required.";
     }
     if (v.typeMismatch && el.type === "email") return "Enter a valid email address, like name@example.com.";
     if (v.tooShort) return label + " must be at least " + el.minLength + " characters (now " + el.value.length + ").";
     if (v.tooLong) return label + " can be at most " + el.maxLength + " characters.";
-    if (v.badInput) return el.type === "date" ? "Enter a valid date." : label + " must be a number.";
     if (v.rangeUnderflow) return label + " must be at least " + el.min + ".";
     if (v.rangeOverflow) return label + " can be at most " + el.max + ".";
     if (v.stepMismatch) return label + " must be a whole number.";
@@ -92,17 +92,31 @@
   // first submit, so a double click cannot send Register or Create twice. This runs after the
   // checks above and does nothing when they stopped the submit. The buttons are disabled in a
   // timer, because a disabled button is left out of the posted data (for example status=cancelled).
+  var submittedForms = new WeakMap();
   document.querySelectorAll("form[data-once]").forEach(function (form) {
     form.addEventListener("submit", function (event) {
       if (event.defaultPrevented) return;
+      if (submittedForms.has(form)) {
+        event.preventDefault();
+        return;
+      }
+      // Lock immediately, even for a second submit before the timer runs.
+      var enabledButtons = Array.from(form.querySelectorAll("button[type=submit], button:not([type])"))
+        .filter(function (b) { return !b.disabled; });
+      submittedForms.set(form, enabledButtons);
       window.setTimeout(function () {
-        form.querySelectorAll("button[type=submit], button:not([type])").forEach(function (b) { b.disabled = true; });
+        if (!submittedForms.has(form)) return;
+        enabledButtons.forEach(function (b) { b.disabled = true; });
       }, 0);
     });
   });
   // Back button: the page can come back from the browser cache with disabled buttons.
   window.addEventListener("pageshow", function (event) {
     if (!event.persisted) return;
-    document.querySelectorAll("form[data-once] button").forEach(function (b) { b.disabled = false; });
+    document.querySelectorAll("form[data-once]").forEach(function (form) {
+      if (!submittedForms.has(form)) return;
+      submittedForms.get(form).forEach(function (b) { b.disabled = false; });
+      submittedForms.delete(form);
+    });
   });
 })();

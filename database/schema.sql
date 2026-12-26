@@ -1,5 +1,7 @@
+-- Run only in a new, dedicated test database. This rebuild deletes project data.
 BEGIN;
 
+DROP FUNCTION IF EXISTS register_event(INT, INT);
 DROP TABLE IF EXISTS attendance CASCADE;
 DROP TABLE IF EXISTS announcements CASCADE;
 DROP TABLE IF EXISTS event_registrations CASCADE;
@@ -50,6 +52,8 @@ CREATE TABLE events (
     start_at TIMESTAMP NOT NULL,
     end_at TIMESTAMP NOT NULL,
     capacity INT NOT NULL CHECK (capacity > 0),
+    details JSONB NOT NULL DEFAULT '{}'::jsonb,
+    CONSTRAINT events_details_object CHECK (jsonb_typeof(details) = 'object'),
     CHECK (end_at > start_at)
 );
 

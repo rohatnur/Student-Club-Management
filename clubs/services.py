@@ -1,7 +1,7 @@
 """Shared validation and persistence helpers from the Sprint 1 backend."""
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from .models import User, Category, Club, Membership, Event, EventRegistration, Attendance
@@ -43,7 +43,7 @@ def save_form(entity, user, obj, data):
     elif entity == "events" and obj:
         confirmed_count = EventRegistration.objects.filter(event_id=obj.pk, status="confirmed").count()
         if data["capacity"] >= 0 and data["capacity"] < confirmed_count:
-            raise ValidationError("Capacity cannot be lower than the confirmed registration count.")
+            raise ValidationError("Capacity cannot be lower than confirmed registrations.")
         if data["start_at"] != obj.start_at or data["end_at"] != obj.end_at:
             # The caller holds the event lock, as do all attendance writers.
             attendance = Attendance.objects.filter(registration__event_id=obj.pk)
@@ -53,6 +53,14 @@ def save_form(entity, user, obj, data):
                 or attendance.filter(attended_at__gt=data["end_at"]).exists()
             ):
                 raise ValidationError("Event dates cannot exclude existing attendance or move it to the future.")
+    if entity == "events" and "details" in data:
+        details = dict(obj.details or {}) if obj else {}
+        for key, value in data["details"].items():
+            if value:
+                details[key] = value
+            else:
+                details.pop(key, None)
+        data["details"] = details
     if obj:
         for field, value in data.items():
             setattr(obj, field, value)
@@ -62,53 +70,48 @@ def save_form(entity, user, obj, data):
 
 
 
-# Sprint 2: every registration write locks the same event row first.
+# Lock the event first, just like register_event and attendance writers.
 @transaction.atomic
 def change_registration(event_id, user_id, status, *, club_id=None, record_id=None,
                         create_only=False, student_action=False):
-    events = Event.objects.all()
+    events = Event.objects.select_for_update()
     if club_id is not None:
         events = events.filter(club_id=club_id)
-    event = get_object_or_404(events.select_for_update(), pk=event_id)
-    target = get_object_or_404(User, pk=user_id)
-    records = EventRegistration.objects.filter(event=event, user=target)
-    record = (get_object_or_404(records, pk=record_id) if record_id is not None
-              else records.first())
+    event = get_object_or_404(events, pk=event_id)
+    user = get_object_or_404(User, pk=user_id)
+    records = EventRegistration.objects.filter(event=event, user=user)
+    record = get_object_or_404(records, pk=record_id) if record_id is not None else records.first()
 
-    if create_only and record:
+    if create_only and record is not None:
         raise ValidationError("A registration already exists. Update the existing record.")
-    if status not in ("confirmed", "cancelled", "delete"):
-        raise ValidationError("Invalid registration status.")
-    if record and Attendance.objects.filter(registration=record).exists():
-        raise ValidationError("A registration with attendance cannot be changed or deleted.")
-
     if status == "confirmed":
-        if target.role != "student":
+        if user.role != "student":
             raise ValidationError("Only students can register for events.")
         if record and record.status == "confirmed":
             raise ValidationError("Already registered.")
         if event.start_at <= timezone.now() or event.club.status != "active":
             raise ValidationError("Registration is closed for this event.")
-        if EventRegistration.objects.filter(event=event, status="confirmed").count() >= event.capacity:
-            raise ValidationError("This event is full.")
-        if record:
-            record.status = "confirmed"
-            record.registered_at = timezone.now()
-            record.save(update_fields=["status", "registered_at"])
-        else:
-            record = EventRegistration.objects.create(event=event, user=target)
-    elif status == "cancelled":
-        if not record or record.status != "confirmed":
-            raise ValidationError("No confirmed registration to cancel.")
-        if student_action and event.start_at <= timezone.now():
-            raise ValidationError("Cancellation is closed because the event has started.")
-        record.status = "cancelled"
-        record.save(update_fields=["status"])
-    else:
-        if not record:
-            raise ValidationError("Registration not found.")
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT public.register_event(%s, %s)", [event_id, user_id])
+            return cursor.fetchone()[0]
+
+    if status not in ("cancelled", "delete"):
+        raise ValidationError("Invalid registration status.")
+    if record is None:
+        raise ValidationError("Registration not found.")
+    if Attendance.objects.filter(registration=record).exists():
+        raise ValidationError("A registration with attendance cannot be changed or deleted.")
+    if status == "delete":
+        registration_id = record.pk
         record.delete()
-    return record
+        return registration_id
+    if record.status != "confirmed":
+        raise ValidationError("No confirmed registration to cancel.")
+    if student_action and event.start_at <= timezone.now():
+        raise ValidationError("Cancellation is closed because the event has started.")
+    record.status = "cancelled"
+    record.save(update_fields=["status"])
+    return record.pk
 
 
 # Week 4: attendance operations share the Week 3 event lock.

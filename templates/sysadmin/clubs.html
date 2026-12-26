@@ -13,7 +13,7 @@
       <td data-label="Actions"><div class="actions">
         <a class="btn btn-small" href="{% url 'manage_events' c.club_id %}">Events</a><a class="btn btn-small" href="{% url 'manage_members' c.club_id %}">Members</a>
         <a class="btn btn-small" href="{% url 'admin_club_edit' c.club_id %}">Edit</a>
-        {% if c.can_delete %}<form method="post" action="{% url 'admin_club_delete' c.club_id %}" data-confirm="Delete this club?">{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Delete</button></form>{% endif %}
+        {% if c.can_delete %}<form data-once method="post" action="{% url 'admin_club_delete' c.club_id %}" data-confirm="Delete this club?">{% csrf_token %}<button class="btn btn-danger btn-small" type="submit">Delete</button></form>{% endif %}
       </div></td>
     </tr>
   {% endfor %}

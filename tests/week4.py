@@ -31,7 +31,7 @@ FROM events e
 JOIN clubs c ON e.club_id = c.club_id
 LEFT JOIN event_registrations r ON e.event_id = r.event_id
     AND r.status = 'confirmed'
-WHERE e.start_at > CURRENT_TIMESTAMP
+WHERE e.start_at > CURRENT_TIMESTAMP AND c.status = 'active'
 GROUP BY e.event_id, c.name, e.title, e.capacity
 ORDER BY e.event_id""",
     "r03": """SELECT u.user_id, u.name, COUNT(a.attendance_id) AS attended
@@ -52,8 +52,8 @@ LEFT JOIN events e ON c.club_id = e.club_id
 GROUP BY c.club_id, c.name
 ORDER BY total_events DESC, c.club_id""",
     "r05": """SELECT e.event_id, e.title,
-       100.0 * COUNT(a.attendance_id) /
-       NULLIF(COUNT(r.registration_id), 0) AS attendance_rate
+       ROUND(100.0 * COUNT(a.attendance_id) /
+       NULLIF(COUNT(r.registration_id), 0), 2) AS attendance_rate
 FROM events e
 LEFT JOIN event_registrations r ON e.event_id = r.event_id
     AND r.status = 'confirmed'

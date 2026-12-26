@@ -14,7 +14,7 @@
       <td data-label="Status">{% include "partials/badge.html" with value=row.status %}</td>
       <td data-label="Attendance">{% if row.status == "cancelled" %}-{% elif row.attended %}Attended{% else %}Not marked{% endif %}</td>
       <td data-label="Actions">
-        {% if row.student_can_cancel %}
+        {% if row.can_cancel %}
         <form method="post" action="{% url 'registration_cancel' row.pk %}" data-confirm="Cancel your registration for this event?" data-once>{% csrf_token %}<input type="hidden" name="next" value="registrations"><button class="btn btn-danger btn-small" type="submit">Cancel</button></form>
         {% elif row.can_confirm %}
         <form method="post" action="{% url 'event_register' row.event_id %}" data-once>{% csrf_token %}<input type="hidden" name="next" value="registrations"><button class="btn btn-primary btn-small" type="submit">Register again</button></form>

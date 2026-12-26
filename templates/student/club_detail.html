@@ -30,6 +30,7 @@
         <form method="post" action="{% url 'membership_withdraw' membership.membership_id %}" data-confirm="Withdraw your application?" data-once>{% csrf_token %}<button class="btn btn-danger btn-block" type="submit">Withdraw application</button></form>
       {% elif membership.status == 'approved' %}
         <p class="muted">You are a member of this club.</p>
+        {% if membership.membership_role == 'member' %}<form method="post" action="{% url 'membership_withdraw' membership.membership_id %}" data-confirm="Leave this club?" data-once>{% csrf_token %}<button class="btn btn-danger btn-block" type="submit">Leave club</button></form>{% endif %}
       {% elif membership.membership_role == 'member' %}
         <p class="muted">You can send a new application.</p>
         <form method="post" action="{% url 'membership_apply' club.club_id %}" data-once>{% csrf_token %}<button class="btn btn-primary btn-block" type="submit">Apply again</button></form>

@@ -226,4 +226,25 @@ INSERT INTO attendance (registration_id, attended_at) VALUES
 (29, CURRENT_DATE + INTERVAL '-7 days' + INTERVAL '14 hours'),
 (30, CURRENT_DATE + INTERVAL '-7 days' + INTERVAL '14 hours');
 
+-- Optional event details used by the actual frontend.
+UPDATE events
+SET details = '{"location":"Lab B-204","tags":["workshop","programming"],"requirements":"Bring a laptop."}'::jsonb
+WHERE event_id = 1;
+
+UPDATE events
+SET details = '{"location":"Career Center","tags":["workshop","career"]}'::jsonb
+WHERE event_id = 9;
+
+UPDATE events
+SET details = '{"location":"Lab B-204","tags":["seminar","technology"]}'::jsonb
+WHERE event_id = 16;
+
+UPDATE events
+SET details = '{"location":"Student Center","tags":["chess","tournament"]}'::jsonb
+WHERE event_id = 17;
+
+UPDATE events
+SET details = '{"location":"Lab B-204","tags":["workshop","programming"]}'::jsonb
+WHERE event_id = 20;
+
 COMMIT;

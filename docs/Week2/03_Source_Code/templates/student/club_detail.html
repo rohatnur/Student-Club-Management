@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ club.name }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'club_list' %}">Back to clubs</a>
+<div class="page-head"><div><h1>{{ club.name }}</h1></div><span class="badge badge-category">{{ club.category_name }}</span></div>
+<div class="split">
+  <div>
+    <section class="panel"><p>{{ club.description }}</p></section>
+  </div>
+
+  {% if current_user.role == 'student' %}
+  <aside class="panel">
+    <h2>Membership</h2>
+    {% if club.status != "active" %}<p>This club is inactive.</p>{% elif not membership %}
+      <p class="muted">An officer of this club reviews each application.</p>
+      <form method="post" action="{% url 'membership_apply' club.club_id %}">{% csrf_token %}<button class="btn btn-primary btn-block" type="submit">Apply for membership</button></form>
+    {% else %}
+      <p>Status: {% include "partials/badge.html" with value=membership.status %}</p>
+      {% if membership.status == 'pending' %}
+        <p class="muted">Your application is waiting for review.</p>
+        <form method="post" action="{% url 'membership_withdraw' membership.membership_id %}" data-confirm="Withdraw your application?">{% csrf_token %}<button class="btn btn-danger btn-block" type="submit">Withdraw application</button></form>
+      {% elif membership.status == 'approved' %}
+        <p class="muted">You are a member of this club.</p>
+      {% elif membership.membership_role == 'member' %}
+        <p class="muted">You can send a new application.</p>
+        <form method="post" action="{% url 'membership_apply' club.club_id %}">{% csrf_token %}<button class="btn btn-primary btn-block" type="submit">Apply again</button></form>
+      {% endif %}
+    {% endif %}
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

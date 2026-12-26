@@ -1,0 +1,256 @@
+=== Integrated setup, Django checks, frontend checks, PostgreSQL regression ===
+waiting for server to start.... done
+server started
+Created new database: team_final_demo
+Installing schema.sql...
+Installing seed.sql...
+Installing views_procedures_triggers.sql...
+Installing indexes_and_rbac.sql...
+Setup complete. Restricted database login and .env created.
+Start with: python manage.py runserver
+System check identified no issues (0 silenced).
+report_club_members: 20 rows readable
+report_places_left: 5 rows readable
+report_student_attendance: 39 rows readable
+report_club_activity: 21 rows readable
+report_attendance_rate: 20 rows readable
+Restricted application role verified: club_final_6cbdc9d785
+OK: 103 links and forms checked, no argument mismatch.
+test_attended_has_edit_and_remove (__main__.AttendanceTests.test_attended_has_edit_and_remove) ... ok
+test_cancelled_has_no_button (__main__.AttendanceTests.test_cancelled_has_no_button) ... ok
+test_empty_and_escaping (__main__.AttendanceTests.test_empty_and_escaping) ... ok
+test_not_marked_only_create (__main__.AttendanceTests.test_not_marked_only_create) ... ok
+test_unfinished_event (__main__.AttendanceTests.test_unfinished_event) ... ok
+test_current_page (__main__.NavigationAndRegistrationTests.test_current_page) ... ok
+test_links_by_role (__main__.NavigationAndRegistrationTests.test_links_by_role) ... ok
+test_registrations_link (__main__.NavigationAndRegistrationTests.test_registrations_link) ... ok
+test_empty (__main__.ReportTests.test_empty) ... ok
+test_invalid_filter (__main__.ReportTests.test_invalid_filter) ... ok
+test_values (__main__.ReportTests.test_values) ... ok
+test_history (__main__.StudentTests.test_history) ... ok
+test_counters_and_tabs_kept (__main__.Week3RegressionTests.test_counters_and_tabs_kept) ... ok
+test_week3_pages (__main__.Week3RegressionTests.test_week3_pages) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.091s
+
+OK
+test_all_templates_compile (__main__.FinalFrontendTests.test_all_templates_compile) ... ok
+test_jsonb_detail_form_and_tag_url (__main__.FinalFrontendTests.test_jsonb_detail_form_and_tag_url) ... ok
+test_reports_both_column_contracts (__main__.FinalFrontendTests.test_reports_both_column_contracts) ... ok
+test_roles_and_registration_routes (__main__.FinalFrontendTests.test_roles_and_registration_routes) ... ok
+test_trigger_messages_and_retained_values (__main__.FinalFrontendTests.test_trigger_messages_and_retained_values) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.257s
+
+OK
+PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
+report_club_members: 0 rows readable
+report_places_left: 0 rows readable
+report_student_attendance: 0 rows readable
+report_club_activity: 0 rows readable
+report_attendance_rate: 0 rows readable
+Restricted application role verified: club_final_6cbdc9d785
+Running 39 PostgreSQL checks.
+test_admin_membership_crud (tests.integration.ScreenTests.test_admin_membership_crud)
+ ... 
+ok
+
+test_category_crud_injection_fk (tests.integration.ScreenTests.test_category_crud_injection_fk)
+ ... 
+ok
+
+test_club_crud (tests.integration.ScreenTests.test_club_crud)
+ ... 
+ok
+
+test_csrf (tests.integration.ScreenTests.test_csrf)
+ ... 
+ok
+
+test_event_crud_db_checks (tests.integration.ScreenTests.test_event_crud_db_checks)
+ ... 
+ok
+
+test_forbidden (tests.integration.ScreenTests.test_forbidden)
+ ... 
+ok
+
+test_latest_yasemin_frontend (tests.integration.ScreenTests.test_latest_yasemin_frontend)
+Check the new navigation, real schema fields, and every linked page.
+ ... 
+ok
+
+test_login_logout_hash (tests.integration.ScreenTests.test_login_logout_hash)
+ ... 
+ok
+
+test_membership_application_scope (tests.integration.ScreenTests.test_membership_application_scope)
+ ... 
+ok
+
+test_profile_password (tests.integration.ScreenTests.test_profile_password)
+ ... 
+ok
+
+test_schema (tests.integration.ScreenTests.test_schema)
+ ... 
+ok
+
+test_seeded_event_capacity_and_delete_guard (tests.integration.ScreenTests.test_seeded_event_capacity_and_delete_guard)
+ ... 
+ok
+
+test_user_crud_unique (tests.integration.ScreenTests.test_user_crud_unique)
+ ... 
+ok
+
+test_week2_navigation_and_scope (tests.integration.ScreenTests.test_week2_navigation_and_scope)
+ ... 
+ok
+
+test_week3_announcement_crud_scope (tests.week3.Week3Tests.test_week3_announcement_crud_scope)
+ ... 
+ok
+
+test_week3_attendance_guard_and_counters (tests.week3.Week3Tests.test_week3_attendance_guard_and_counters)
+ ... 
+ok
+
+test_week3_capacity_edit_and_event_delete (tests.week3.Week3Tests.test_week3_capacity_edit_and_event_delete)
+ ... 
+ok
+
+test_week3_csrf_and_invalid_status (tests.week3.Week3Tests.test_week3_csrf_and_invalid_status)
+ ... 
+ok
+
+test_week3_full_past_inactive (tests.week3.Week3Tests.test_week3_full_past_inactive)
+ ... 
+ok
+
+test_week3_management_scope_and_crud (tests.week3.Week3Tests.test_week3_management_scope_and_crud)
+ ... 
+ok
+
+test_week3_student_registration (tests.week3.Week3Tests.test_week3_student_registration)
+ ... 
+ok
+
+test_week4_attendance_crud_and_duplicate (tests.week4.Week4Tests.test_week4_attendance_crud_and_duplicate)
+ ... 
+ok
+
+test_week4_attendance_protects_registration_and_event (tests.week4.Week4Tests.test_week4_attendance_protects_registration_and_event)
+ ... 
+ok
+
+test_week4_attendance_scope_and_student_history (tests.week4.Week4Tests.test_week4_attendance_scope_and_student_history)
+ ... 
+ok
+
+test_week4_attendance_validation (tests.week4.Week4Tests.test_week4_attendance_validation)
+ ... 
+ok
+
+test_week4_post_and_csrf (tests.week4.Week4Tests.test_week4_post_and_csrf)
+ ... 
+ok
+
+test_week4_r01_r02_members_and_places (tests.week4.Week4Tests.test_week4_r01_r02_members_and_places)
+ ... 
+ok
+
+test_week4_r03_r04_dates_and_zero_counts (tests.week4.Week4Tests.test_week4_r03_r04_dates_and_zero_counts)
+ ... 
+ok
+
+test_week4_r05_rate_and_null (tests.week4.Week4Tests.test_week4_r05_rate_and_null)
+ ... 
+ok
+
+test_week4_reports_scope_and_filters (tests.week4.Week4Tests.test_week4_reports_scope_and_filters)
+ ... 
+ok
+
+test_final_database_contract (tests.final_sprint.FinalSprintTests.test_final_database_contract)
+ ... 
+ok
+
+test_final_function_rollback_and_error_message (tests.final_sprint.FinalSprintTests.test_final_function_rollback_and_error_message)
+ ... 
+ok
+
+test_final_jsonb_live_form_and_two_filters (tests.final_sprint.FinalSprintTests.test_final_jsonb_live_form_and_two_filters)
+ ... 
+ok
+
+test_final_membership_leave_and_remove (tests.final_sprint.FinalSprintTests.test_final_membership_leave_and_remove)
+ ... 
+ok
+
+test_final_restricted_login (tests.final_sprint.FinalSprintTests.test_final_restricted_login)
+ ... 
+ok
+
+test_final_student_attendance_notice_and_closed_admin_form (tests.final_sprint.FinalSprintTests.test_final_student_attendance_notice_and_closed_admin_form)
+ ... 
+ok
+
+test_final_trigger_and_null_json (tests.final_sprint.FinalSprintTests.test_final_trigger_and_null_json)
+ ... 
+ok
+
+test_two_http_requests_one_place (tests.week3.LastPlaceTest.test_two_http_requests_one_place)
+ ... 
+ok
+
+test_concurrent_attendance_and_cancel (tests.week4.AttendanceRaceTest.test_concurrent_attendance_and_cancel)
+ ... 
+ok
+
+
+----------------------------------------------------------------------
+
+Ran 39 tests in 12.604s
+
+
+OK
+
+Rows: users=25, categories=15, clubs=20, memberships=40, events=20, event_registrations=40, announcements=20, attendance=30; total=210
+All 25 seed hashes verified.
+Seed login and role dashboard passed: admin@example.com
+Seed login and role dashboard passed: officer1@example.com
+Seed login and role dashboard passed: student1@example.com
+Seeded M:N HTTP workflow: student1 -> Music Club -> officer1 approval -> admin delete; independent SQL verified every write.
+Seeded admin duplicate-email HTTP test passed.
+Seeded student, officer and admin login/dashboard: OK
+Student application and officer approval: OK
+Event, announcement, sign-up, cancel and re-register: OK
+Completed attendance and student history: OK
+Role and assigned-club checks: OK
+Admin reports R01-R05 match PostgreSQL after full workflow: OK
+Workflow rows rolled back; seed data preserved.
+Week 5 seeded workflow and report checks passed.
+Rows: users=25, categories=15, clubs=20, memberships=40, events=20, event_registrations=40, announcements=20, attendance=30; total=210
+Final Sprint application checks passed.
+report_club_members: 20 rows readable
+report_places_left: 5 rows readable
+report_student_attendance: 39 rows readable
+report_club_activity: 21 rows readable
+report_attendance_rate: 20 rows readable
+Restricted application role verified: club_final_6cbdc9d785
+Repeat setup blocked safely: .env already exists. Use the existing setup; no changes made.
+waiting for server to shut down.... done
+server stopped
+
+=== Live HTTP smoke test ===
+waiting for server to start.... done
+server started
+admin@example.com: real runserver HTTP login, dashboard, pages, CSS/JS — PASS
+officer1@example.com: real runserver HTTP login, dashboard, pages, CSS/JS — PASS
+student1@example.com: real runserver HTTP login, dashboard, pages, CSS/JS — PASS
+Live local HTTP smoke test passed.
+waiting for server to shut down.... done
+server stopped

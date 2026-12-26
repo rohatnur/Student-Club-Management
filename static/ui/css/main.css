@@ -21,7 +21,6 @@ body { margin: 0; background: var(--paper); }
 a { color: var(--brand); }
 a:hover { color: var(--brand-dark); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: -999px; top: 0; background: var(--surface); padding: .5rem 1rem; }
 .skip:focus { left: 0; z-index: 10; }
 
@@ -42,9 +41,8 @@ h1 { font-size: 1.6rem; margin: 0 0 .25rem; line-height: 1.25; }
 h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
 h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
 .page-head { display: flex; flex-wrap: wrap; gap: .75rem 1rem; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
-.meta, .legend, .help { color: var(--muted); margin: .15rem 0; font-size: .92rem; }
+.meta, .help { color: var(--muted); margin: .15rem 0; font-size: .92rem; }
 .back { margin: 0 0 .75rem; }
-.prose { max-width: 70ch; }
 
 .messages { margin-bottom: 1rem; }
 .msg { margin: 0 0 .5rem; padding: .65rem .9rem; border-radius: 4px; border: 1px solid transparent; }
@@ -72,7 +70,7 @@ h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
 .badge-admin { background: #ece0f5; color: #46206b; }
 .topbar .badge { background: rgba(255,255,255,.92); color: var(--ink); }
 
-.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1rem 1.1rem; }
 .card h2 { margin-bottom: .1rem; }
 .card p { margin: .4rem 0; }
@@ -86,24 +84,16 @@ h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
 .table th, .table td { text-align: left; padding: .6rem .8rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .table thead th { background: #eaeef3; font-weight: 600; white-space: nowrap; }
 .table tbody tr:last-child td { border-bottom: 0; }
-.table td.actions { width: 1%; white-space: nowrap; }
-.action-row { display: flex; flex-wrap: nowrap; gap: .4rem; justify-content: flex-end; align-items: center; }
-.action-row form { margin: 0; }
-.note { color: var(--muted); font-size: .88rem; }
 
 .form { max-width: 560px; }
 .field { margin-bottom: 1rem; }
 .field label { display: block; font-weight: 600; margin-bottom: .25rem; }
-.req { color: var(--danger); }
 .field input, .field select, .field textarea { width: 100%; font: inherit; padding: .5rem .6rem; border: 1px solid #aab4c0;
   border-radius: 4px; background: #fff; color: var(--ink); }
 .field [aria-invalid="true"] { border-color: var(--danger); background: #fff8f7; }
 .field-error { color: var(--err-ink); margin: .25rem 0 0; font-size: .92rem; min-height: 0; }
 .field-error:empty { display: none; }
-.form-errors { background: var(--err-bg); color: var(--err-ink); padding: .6rem .9rem; border-radius: 4px; margin-bottom: 1rem; }
-.form-errors p { margin: 0; }
 .form-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1.25rem; }
-.panel .form { max-width: 560px; }
 
 @media (max-width: 600px) {
   .topbar, .wrap { padding-left: .75rem; padding-right: .75rem; }
@@ -133,7 +123,6 @@ h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
 .inline-form input, .inline-form select { max-width: 100%; min-width: 6rem; padding: .4rem; font: inherit; border: 1px solid #aab4c0; border-radius: 4px; }
 .field textarea { min-height: 6rem; resize: vertical; }
 .table-wrap { max-width: 100%; }
-.table th { white-space: nowrap; }
 .table td { overflow-wrap: anywhere; }
 .table td .actions { min-width: 100px; }
 table + .hint, .table-wrap + .hint { margin-top: .75rem; }

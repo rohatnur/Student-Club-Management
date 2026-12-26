@@ -2,6 +2,7 @@
 {% block title %}Events{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>Upcoming events</h1><p>{% if current_user.role == 'student' %}Register here, or open an event for its details.{% else %}Open an event to see its date and capacity.{% endif %}</p></div></div>
+{% if tag %}<p>Tag: <strong>{{ tag }}</strong> · <a href="{% url 'event_list' %}">Show all events</a></p>{% endif %}
 <div class="ticket-list">
   {% for event in events %}{% include "partials/ticket.html" %}{% empty %}<div class="empty">No upcoming events yet.</div>{% endfor %}
 </div>

@@ -9,6 +9,9 @@
       <dt>Starts</dt><dd>{{ event.start_at|date:"l, j F Y, H:i" }}</dd>
       <dt>Ends</dt><dd>{{ event.end_at|date:"l, j F Y, H:i" }}</dd>
       <dt>Capacity</dt><dd>{{ event.capacity }} people</dd>
+      {% if event.details.location %}<dt>Location</dt><dd>{{ event.details.location }}</dd>{% endif %}
+      {% if event.details.requirements %}<dt>What to bring</dt><dd>{{ event.details.requirements }}</dd>{% endif %}
+      {% if event.details.tags %}<dt>Tags</dt><dd>{% for t in event.details.tags %}<a href="{% url 'event_list' %}?tag={{ t|urlencode }}">{{ t }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
     </dl>
   </section>
   <div>
@@ -26,7 +29,7 @@
       <h2>Your registration</h2>
       {% if registration %}
         <p>Status: {% include "partials/badge.html" with value=registration.status %}</p>
-        {% if registration.attended %}<p class="muted">You attended this event.</p>{% endif %}
+        {% if registration.attendance %}<p class="muted">You attended this event.</p>{% endif %}
       {% else %}
         <p class="muted">You are not registered for this event.</p>
       {% endif %}

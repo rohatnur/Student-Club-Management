@@ -1,0 +1,499 @@
+"""Real views for Yasemin's templates. PostgreSQL is the only data source."""
+import hashlib
+
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.hashers import check_password, make_password
+from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, transaction
+from django.db.models import Count, Q, F
+from django.middleware.csrf import rotate_token
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_http_methods, require_POST
+
+from .access import assigned_club_ids, require_roles, start_session
+from .errors import database_message
+from .forms import LoginForm, ProfileForm, UserForm, CategoryForm, ClubForm, OfficerClubForm, MembershipForm, EventForm
+from .models import User, Category, Club, Membership, Event, EventRegistration, Announcement, Attendance
+from .services import save_form, check_legacy_email, DUMMY_HASH
+
+MANAGERS = ("admin", "officer")
+
+
+def current_user_context(request):
+    user = getattr(request, "current_user", None)
+    return {"current_user": {"user_id": user.pk, "name": user.name, "email": user.email,
+                             "role": user.role} if user else None}
+
+
+def errors_of(form):
+    errors = {key: " ".join(value) for key, value in form.errors.items()}
+    if "__all__" in errors:
+        errors["form"] = errors.pop("__all__")
+    return errors
+
+
+def error_text(exc):
+    if isinstance(exc, IntegrityError):
+        return database_message(exc)
+    return " ".join(exc.messages)
+
+
+def notify_errors(request, form):
+    for value in errors_of(form).values():
+        messages.error(request, value)
+
+
+def public_clubs():
+    return Club.objects.filter(status="active")
+
+
+def scope_clubs(user):
+    qs = Club.objects.all()
+    return qs if user.role == "admin" else qs.filter(pk__in=assigned_club_ids(user))
+
+
+def club_scope(request, club_id):
+    return get_object_or_404(scope_clubs(request.current_user).annotate(category_name=F("category__name")), pk=club_id)
+
+
+def club_rows(qs):
+    return qs.annotate(category_name=F("category__name"))
+
+
+def event_rows(qs):
+    return qs.annotate(
+        club_name=F("club__name"),
+        confirmed_count=Count("eventregistration", filter=Q(eventregistration__status="confirmed")),
+        cancelled_count=Count("eventregistration", filter=Q(eventregistration__status="cancelled")),
+        attended_count=Count("eventregistration", filter=Q(eventregistration__status="confirmed", eventregistration__attendance__isnull=False)),
+        total_count=Count("eventregistration"),
+    ).annotate(places_left=F("capacity")-F("confirmed_count"))
+
+
+def decorate_event(e):
+    e.has_started = e.start_at <= timezone.now()
+    e.can_delete = e.total_count == 0
+    return e
+
+
+def event_in_club(club, event_id, locked=False):
+    qs = Event.objects.filter(club=club)
+    if locked:
+        qs = qs.select_for_update()
+    return get_object_or_404(qs, pk=event_id)
+
+
+def membership_rows(qs):
+    return qs.annotate(club_name=F("club__name"), name=F("user__name"), email=F("user__email"))
+
+
+@require_http_methods(["GET", "POST"])
+def login(request):
+    if request.current_user:
+        return redirect("home")
+    form = LoginForm(request.POST if request.method == "POST" else None)
+    status = 200
+    if request.method == "POST" and form.is_valid():
+        email = form.cleaned_data["email"].lower()
+        key = "login:" + hashlib.sha256(request.META.get("REMOTE_ADDR", "unknown").encode()).hexdigest()
+        if cache.get(key, 0) >= 20:
+            form.add_error(None, "Too many login attempts. Try again in five minutes.")
+            status = 429
+        else:
+            matches = list(User.objects.filter(email__iexact=email)[:2])
+            user = matches[0] if len(matches) == 1 else None
+            if check_password(form.cleaned_data["password"], user.password_hash if user else DUMMY_HASH) and user:
+                cache.delete(key)
+                start_session(request, user)
+                rotate_token(request)
+                return redirect("home")
+            cache.set(key, cache.get(key, 0)+1, timeout=300)
+            form.add_error(None, "Incorrect email or password.")
+    return render(request, "auth/login.html", {"errors": errors_of(form), "values": {"email": request.POST.get("email", "")}}, status=status)
+
+
+@require_roles()
+def home(request):
+    return redirect({"student": "club_list", "admin": "user_list", "officer": "my_clubs"}[request.current_user.role])
+
+
+@require_roles()
+@require_POST
+def logout(request):
+    request.session.flush()
+    rotate_token(request)
+    return redirect("login")
+
+
+@require_roles()
+@require_http_methods(["GET", "POST"])
+def profile(request):
+    user = request.current_user
+    values = {"name": user.name, "email": user.email, "role": user.role}
+    if request.method == "POST":
+        form = ProfileForm(request.POST)
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    user = User.objects.select_for_update().get(pk=user.pk)
+                    if not check_password(request.POST.get("current_password", ""), user.password_hash):
+                        raise ValidationError("Enter your current password to save changes.")
+                    check_legacy_email(form.cleaned_data["email"], user.pk)
+                    user.name = form.cleaned_data["name"]
+                    user.email = form.cleaned_data["email"]
+                    user.save(update_fields=["name", "email"])
+            except (ValidationError, IntegrityError) as exc:
+                messages.error(request, error_text(exc))
+            else:
+                messages.success(request, "Profile updated.")
+                return redirect("profile")
+        else:
+            notify_errors(request, form)
+        values.update(name=request.POST.get("name", ""), email=request.POST.get("email", ""))
+    return render(request, "account/profile.html", {"profile": values})
+
+
+@require_roles()
+@require_POST
+def password_change(request):
+    form = forms.Form(request.POST)
+    form.fields = {key: forms.CharField(max_length=128, strip=False) for key in ("current_password", "new_password", "confirm_password")}
+    try:
+        if not form.is_valid():
+            raise ValidationError("Fill all password fields.")
+        data = form.cleaned_data
+        if data["new_password"] != data["confirm_password"]:
+            raise ValidationError("New passwords must match.")
+        with transaction.atomic():
+            user = User.objects.select_for_update().get(pk=request.current_user.pk)
+            if not check_password(data["current_password"], user.password_hash):
+                raise ValidationError("Enter your current password.")
+            validate_password(data["new_password"], user)
+            user.password_hash = make_password(data["new_password"])
+            user.save(update_fields=["password_hash"])
+        start_session(request, user)
+        rotate_token(request)
+        messages.success(request, "Password changed.")
+    except ValidationError as exc:
+        messages.error(request, error_text(exc))
+    return redirect("profile")
+
+
+@require_roles()
+def club_list(request):
+    clubs = list(club_rows(public_clubs()))
+    if request.current_user.role == "student":
+        statuses = dict(Membership.objects.filter(user=request.current_user).values_list("club_id", "status"))
+        for club in clubs:
+            club.own_membership_status = statuses.get(club.pk)
+    return render(request, "student/club_list.html", {"clubs": clubs})
+
+
+@require_roles()
+def club_detail(request, club_id):
+    club = get_object_or_404(club_rows(Club.objects.all()), pk=club_id)
+    membership = Membership.objects.filter(club=club, user=request.current_user).first() if request.current_user.role == "student" else None
+    if club.status != "active" and not membership:
+        from django.http import Http404
+        raise Http404()
+    return render(request, "student/club_detail.html", {"club": club, "membership": membership})
+
+
+@require_roles("student")
+@require_POST
+def membership_apply(request, club_id):
+    try:
+        with transaction.atomic():
+            club = get_object_or_404(public_clubs().select_for_update(), pk=club_id)
+            record = Membership.objects.select_for_update().filter(user=request.current_user, club=club).first()
+            if not record:
+                Membership.objects.create(user=request.current_user, club=club)
+            elif record.membership_role == "member" and record.status in ("withdrawn", "rejected"):
+                record.status = "pending"
+                record.save(update_fields=["status"])
+            else:
+                raise ValidationError("You already have a membership or application for this club.")
+        messages.success(request, "Membership application submitted.")
+    except (ValidationError, IntegrityError) as exc:
+        messages.error(request, error_text(exc))
+    return redirect("my_memberships")
+
+
+@require_roles("student")
+def my_memberships(request):
+    return render(request, "student/memberships.html", {"memberships": membership_rows(Membership.objects.filter(user=request.current_user))})
+
+
+@require_roles("student")
+@require_POST
+def membership_withdraw(request, membership_id):
+    changed = Membership.objects.filter(pk=membership_id, user=request.current_user, status="pending", membership_role="member").update(status="withdrawn")
+    (messages.success if changed else messages.error)(request, "Application withdrawn." if changed else "This application cannot be withdrawn.")
+    return redirect("my_memberships")
+
+
+@require_roles(*MANAGERS)
+def my_clubs(request):
+    clubs = club_rows(scope_clubs(request.current_user)).annotate(
+        member_count=Count("membership", filter=Q(membership__status="approved")),
+        pending_count=Count("membership", filter=Q(membership__status="pending", membership__membership_role="member")))
+    return render(request, "manage/my_clubs.html", {"clubs": clubs})
+
+
+@require_roles(*MANAGERS)
+@require_http_methods(["GET", "POST"])
+def manage_club_edit(request, club_id):
+    club = club_scope(request, club_id)
+    if request.method == "POST":
+        form = OfficerClubForm(request.POST)
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    row = get_object_or_404(scope_clubs(request.current_user).select_for_update(), pk=club.pk)
+                    row.name, row.description = form.cleaned_data["name"], form.cleaned_data["description"]
+                    row.save(update_fields=["name", "description"])
+                messages.success(request, "Club updated.")
+                return redirect("manage_club_edit", club.pk)
+            except IntegrityError as exc:
+                messages.error(request, error_text(exc))
+        else:
+            notify_errors(request, form)
+        club.name, club.description = request.POST.get("name", ""), request.POST.get("description", "")
+    return render(request, "manage/club_edit.html", {"club": club})
+
+
+@require_roles(*MANAGERS)
+def manage_members(request, club_id):
+    club = club_scope(request, club_id)
+    members = membership_rows(Membership.objects.filter(club=club))
+    return render(request, "manage/members.html", {"club": club, "pending": members.filter(status="pending", membership_role="member"), "members": members.exclude(status="pending")})
+
+
+@require_roles(*MANAGERS)
+@require_POST
+def manage_membership_decide(request, club_id, membership_id):
+    club = club_scope(request, club_id)
+    status = request.POST.get("status")
+    if status not in ("approved", "rejected"):
+        raise PermissionDenied()
+    row = get_object_or_404(Membership, pk=membership_id, club=club, membership_role="member")
+    changed = Membership.objects.filter(pk=row.pk, status="pending").update(status=status)
+    (messages.success if changed else messages.error)(request, "Application updated." if changed else "Application is no longer pending.")
+    return redirect("manage_members", club_id)
+
+
+def admin_form(request, entity, cls, template, key, obj, back, extra=None, aliases=None):
+    extra = extra or {}
+    fields = cls.base_fields
+    data = request.POST.copy()
+    for form_key, posted_key in (aliases or {}).items():
+        data[form_key] = data.get(posted_key, "")
+    initial = {}
+    if obj:
+        for name in fields:
+            if name != "password":
+                initial[name] = getattr(obj, name+"_id", getattr(obj, name, "")) if name in ("category", "user", "club") else getattr(obj, name, "")
+    form = cls(data if request.method == "POST" else None, initial=initial, **({"editing": bool(obj)} if cls in (UserForm, MembershipForm) else {}))
+    if request.method == "POST" and form.is_valid():
+        try:
+            with transaction.atomic():
+                locked = type(obj).objects.select_for_update().get(pk=obj.pk) if obj else None
+                save_form(entity, request.current_user, locked, form.cleaned_data)
+            messages.success(request, "Record saved.")
+            if entity == "users" and obj and obj.pk == request.current_user.pk and form.cleaned_data.get("password"):
+                request.session.flush()
+                return redirect("login")
+            return redirect(back)
+        except (IntegrityError, ValidationError) as exc:
+            form.add_error(None, error_text(exc))
+    values = dict(initial)
+    if request.method == "POST":
+        values.update({name: data.get(name, "") for name in fields if name != "password"})
+    if obj:
+        values[obj._meta.pk.name] = obj.pk
+    for form_key, posted_key in (aliases or {}).items():
+        values[posted_key] = values.get(form_key, "")
+    errors = errors_of(form)
+    for form_key, posted_key in (aliases or {}).items():
+        if form_key in errors:
+            errors[posted_key] = errors[form_key]
+    return render(request, template, {key: values, "is_new": obj is None, "errors": errors, **extra})
+
+
+@require_roles("admin")
+def user_list(request):
+    rows = User.objects.defer("password_hash")
+    for u in rows:
+        u.can_delete = not (Membership.objects.filter(user=u).exists() or EventRegistration.objects.filter(user=u).exists() or Announcement.objects.filter(author=u).exists())
+    return render(request, "sysadmin/users.html", {"users": rows})
+
+
+@require_roles("admin")
+@require_http_methods(["GET", "POST"])
+def user_form(request, user_id=None):
+    obj = get_object_or_404(User, pk=user_id) if user_id is not None else None
+    return admin_form(request, "users", UserForm, "sysadmin/user_form.html", "user_obj", obj, "user_list")
+
+
+def delete_row(request, row, destination, *args):
+    try:
+        with transaction.atomic():
+            get_object_or_404(type(row).objects.select_for_update(), pk=row.pk).delete()
+        messages.success(request, "Record deleted.")
+    except IntegrityError as exc:
+        messages.error(request, error_text(exc))
+    return redirect(destination, *args)
+
+
+@require_roles("admin")
+@require_POST
+def user_delete(request, user_id):
+    if request.current_user.pk == user_id:
+        raise PermissionDenied()
+    return delete_row(request, get_object_or_404(User, pk=user_id), "user_list")
+
+
+@require_roles("admin")
+def category_list(request):
+    return render(request, "sysadmin/categories.html", {"categories": Category.objects.annotate(club_count=Count("club"))})
+
+
+@require_roles("admin")
+@require_POST
+def category_save(request, category_id=None):
+    obj = get_object_or_404(Category, pk=category_id) if category_id is not None else None
+    form = CategoryForm(request.POST)
+    if form.is_valid():
+        try:
+            with transaction.atomic():
+                save_form("categories", request.current_user, obj, form.cleaned_data)
+            messages.success(request, "Category saved.")
+        except IntegrityError as exc:
+            messages.error(request, error_text(exc))
+    else:
+        notify_errors(request, form)
+    return redirect("category_list")
+
+
+@require_roles("admin")
+@require_POST
+def category_delete(request, category_id):
+    return delete_row(request, get_object_or_404(Category, pk=category_id), "category_list")
+
+
+@require_roles("admin")
+def admin_club_list(request):
+    clubs = club_rows(Club.objects.all())
+    for c in clubs:
+        c.can_delete = not (Membership.objects.filter(club=c).exists() or Event.objects.filter(club=c).exists() or Announcement.objects.filter(club=c).exists())
+    return render(request, "sysadmin/clubs.html", {"clubs": clubs})
+
+
+@require_roles("admin")
+@require_http_methods(["GET", "POST"])
+def admin_club_form(request, club_id=None):
+    obj = get_object_or_404(Club, pk=club_id) if club_id is not None else None
+    return admin_form(request, "clubs", ClubForm, "sysadmin/club_form.html", "club", obj, "admin_club_list",
+                      {"categories": Category.objects.all()}, {"category": "category_id"})
+
+
+@require_roles("admin")
+@require_POST
+def admin_club_delete(request, club_id):
+    return delete_row(request, get_object_or_404(Club, pk=club_id), "admin_club_list")
+
+
+@require_roles("admin")
+def membership_list(request):
+    return render(request, "sysadmin/memberships.html", {
+        "memberships": membership_rows(Membership.objects.all()),
+        "users": User.objects.defer("password_hash"), "clubs": Club.objects.all()})
+
+
+@require_roles("admin")
+@require_POST
+def membership_save(request, membership_id=None):
+    obj = get_object_or_404(Membership, pk=membership_id) if membership_id is not None else None
+    data = request.POST.copy()
+    data["user"] = data.get("user_id", "")
+    data["club"] = data.get("club_id", "")
+    initial = {"user": obj.user_id, "club": obj.club_id} if obj else {}
+    form = MembershipForm(data, initial=initial, editing=bool(obj))
+    if form.is_valid():
+        try:
+            with transaction.atomic():
+                lock = Membership.objects.select_for_update().get(pk=obj.pk) if obj else None
+                save_form("memberships", request.current_user, lock, form.cleaned_data)
+            messages.success(request, "Membership saved.")
+        except (IntegrityError, ValidationError) as exc:
+            messages.error(request, error_text(exc))
+    else:
+        notify_errors(request, form)
+    return redirect("membership_list")
+
+
+@require_roles("admin")
+@require_POST
+def membership_delete(request, membership_id):
+    return delete_row(request, get_object_or_404(Membership, pk=membership_id), "membership_list")
+
+
+@require_roles(*MANAGERS)
+def manage_event_index(request):
+    clubs = scope_clubs(request.current_user).annotate(event_count=Count("event"))
+    return render(request, "manage/event_index.html", {"clubs": clubs})
+
+
+@require_roles(*MANAGERS)
+def manage_events(request, club_id):
+    club = club_scope(request, club_id)
+    events = [decorate_event(e) for e in event_rows(Event.objects.filter(club=club))]
+    return render(request, "manage/events.html", {"club": club, "events": events})
+
+
+@require_roles(*MANAGERS)
+@require_http_methods(["GET", "POST"])
+def manage_event_form(request, club_id, event_id=None):
+    club = club_scope(request, club_id)
+    event = decorate_event(get_object_or_404(event_rows(Event.objects.filter(club=club)), pk=event_id)) if event_id is not None else None
+    data = request.POST.copy()
+    data["club"] = club.pk
+    form = EventForm(data if request.method == "POST" else None, club_queryset=Club.objects.filter(pk=club.pk))
+    if request.method == "POST" and form.is_valid():
+        try:
+            with transaction.atomic():
+                locked = event_in_club(club, event_id, True) if event else None
+                save_form("events", request.current_user, locked, form.cleaned_data)
+            messages.success(request, "Event saved.")
+            return redirect("manage_events", club.pk)
+        except (ValidationError, IntegrityError) as exc:
+            form.add_error(None, error_text(exc))
+    values = event or {"capacity": 1}
+    if request.method == "POST":
+        values = {name: data.get(name, "") for name in ("title", "start_at", "end_at", "capacity")}
+        if event:
+            values.update(event_id=event.pk, confirmed_count=event.confirmed_count)
+    return render(request, "manage/event_form.html", {"club": club, "event": values, "is_new": event is None, "errors": errors_of(form)})
+
+
+@require_roles(*MANAGERS)
+@require_POST
+def manage_event_delete(request, club_id, event_id):
+    club = club_scope(request, club_id)
+    return delete_row(request, event_in_club(club, event_id), "manage_events", club.pk)
+
+
+@require_roles()
+def event_list(request):
+    events = [decorate_event(e) for e in event_rows(Event.objects.filter(club__status="active", start_at__gt=timezone.now()))]
+    return render(request, "student/event_list.html", {"events": events})
+
+
+@require_roles()
+def event_detail(request, event_id):
+    event = decorate_event(get_object_or_404(event_rows(Event.objects.filter(club__status="active")), pk=event_id))
+    return render(request, "student/event_detail.html", {"event": event})

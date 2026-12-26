@@ -4,7 +4,7 @@
 <a class="back" href="{% url 'admin_club_list' %}">Back to manage clubs</a>
 <div class="page-head"><h1>{% if is_new %}Create club{% else %}Edit club{% endif %}</h1></div>
 <section class="panel">
-  <form data-validate class="form" method="post" action="{% if is_new %}{% url 'admin_club_create' %}{% else %}{% url 'admin_club_edit' club.club_id %}{% endif %}">
+  <form data-once data-validate class="form" method="post" action="{% if is_new %}{% url 'admin_club_create' %}{% else %}{% url 'admin_club_edit' club.club_id %}{% endif %}">
     {% csrf_token %}
     <div class="field"><label for="name">Club name</label><input id="name" name="name" value="{{ club.name }}" maxlength="100" required><p class="field-error" data-field="name">{{ errors.name }}</p></div>
     <div class="row">

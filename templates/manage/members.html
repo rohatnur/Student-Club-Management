@@ -10,7 +10,7 @@
   {% for m in pending %}
     <tr>
       <td data-label="Name">{{ m.name }}</td><td data-label="Email">{{ m.email }}</td><td data-label="Applied on">{{ m.joined_at|date:"j M Y"|default:"-" }}</td>
-      <td data-label="Decision"><form class="actions" method="post" action="{% url 'manage_membership_decide' club.club_id m.membership_id %}">{% csrf_token %}
+      <td data-label="Decision"><form data-once class="actions" method="post" action="{% url 'manage_membership_decide' club.club_id m.membership_id %}">{% csrf_token %}
         <button class="btn btn-small" name="status" value="approved">Approve</button>
         <button class="btn btn-danger btn-small" name="status" value="rejected">Reject</button>
       </form></td>
@@ -23,7 +23,7 @@
 <h2>Members and past applications</h2>
 {% if members %}
 <div class="table-wrap"><table class="table">
-  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Date</th></tr></thead>
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
   <tbody>
   {% for m in members %}
     <tr>
@@ -31,6 +31,7 @@
       <td data-label="Role">{{ m.membership_role|capfirst }}</td>
       <td data-label="Status">{% include "partials/badge.html" with value=m.status %}</td>
       <td data-label="Date">{{ m.joined_at|date:"j M Y"|default:"-" }}</td>
+      <td data-label="Action">{% if m.status == "approved" and m.membership_role == "member" %}<form data-once method="post" action="{% url 'manage_membership_decide' club.club_id m.membership_id %}" data-confirm="Remove {{ m.name }} from this club?">{% csrf_token %}<button class="btn btn-danger btn-small" name="status" value="withdrawn" type="submit">Remove</button></form>{% else %}<span class="muted">-</span>{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>

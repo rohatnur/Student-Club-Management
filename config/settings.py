@@ -1,4 +1,4 @@
-"""Settings for the local Sprint 1 prototype."""
+"""Environment-based local and deployment settings."""
 import os
 from pathlib import Path
 
@@ -25,6 +25,10 @@ if len(SECRET_KEY) < 50:
     raise ImproperlyConfigured("SECRET_KEY must be at least 50 characters. Generate a random key.")
 DEBUG = flag("DEBUG")
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if origin.strip()]
+if flag("TRUST_LOCAL_PROXY"):
+    # Only when served behind a trusted, loopback-bound reverse proxy.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
@@ -61,7 +65,7 @@ DATABASES = {"default": {
     "HOST": os.getenv("DB_HOST", "127.0.0.1"),
     "PORT": os.getenv("DB_PORT", "5432"),
     "CONN_MAX_AGE": 0,
-    "OPTIONS": {"connect_timeout": 5},
+    "OPTIONS": {"connect_timeout": 5, "options": "-c timezone=Europe/Istanbul"},
 }}
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 LANGUAGE_CODE = "en-us"

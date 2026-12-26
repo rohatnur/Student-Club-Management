@@ -83,6 +83,7 @@ class Event(models.Model):
     start_at = models.DateTimeField()
     end_at = models.DateTimeField()
     capacity = models.IntegerField()
+    details = models.JSONField(default=dict, blank=True)
 
     class Meta:
         managed = False

@@ -4,7 +4,7 @@
 {% include "partials/club_tabs.html" %}
 <section class="panel">
   <h2>{% if is_new %}Create event{% else %}Edit event{% endif %}</h2>
-  <form data-validate class="form" method="post" action="{% if is_new %}{% url 'manage_event_create' club.club_id %}{% else %}{% url 'manage_event_edit' club.club_id event.event_id %}{% endif %}">
+  <form data-once data-validate class="form" method="post" action="{% if is_new %}{% url 'manage_event_create' club.club_id %}{% else %}{% url 'manage_event_edit' club.club_id event.event_id %}{% endif %}">
     {% csrf_token %}
     <div class="field"><label for="title">Title</label><input id="title" name="title" value="{{ event.title }}" maxlength="150" required><p class="field-error" data-field="title">{{ errors.title }}</p></div>
     <div class="row">
@@ -14,6 +14,9 @@
     <div class="field"><label for="capacity">Capacity</label><input id="capacity" name="capacity" type="number" min="{{ event.confirmed_count|default:1 }}" step="1" max="2147483647" value="{{ event.capacity }}" required>
       {% if event.confirmed_count %}<p class="hint">{{ event.confirmed_count }} confirmed, so capacity cannot go below that.</p>{% endif %}
       <p class="field-error" data-field="capacity">{{ errors.capacity }}</p></div>
+    <div class="field"><label for="location">Location (optional)</label><input id="location" name="location" value="{{ event.location }}" maxlength="150"><p class="field-error" data-field="location">{{ errors.location }}</p></div>
+    <div class="field"><label for="tags">Tags (optional)</label><input id="tags" name="tags" value="{{ event.tags }}" maxlength="200"><p class="hint">Separate with commas: at most 5 tags, up to 30 characters each.</p><p class="field-error" data-field="tags">{{ errors.tags }}</p></div>
+    <div class="field"><label for="requirements">What to bring (optional)</label><input id="requirements" name="requirements" value="{{ event.requirements }}" maxlength="300"><p class="field-error" data-field="requirements">{{ errors.requirements }}</p></div>
     <div class="actions"><button class="btn btn-primary" type="submit">{% if is_new %}Create event{% else %}Save changes{% endif %}</button><a class="btn" href="{% url 'manage_events' club.club_id %}">Cancel</a></div>
   </form>
 </section>

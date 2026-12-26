@@ -48,8 +48,8 @@ class ScreenTests(unittest.TestCase):
 
     def test_schema(self):
         with connection.cursor() as c:
-            c.execute("SELECT table_name,count(*) FROM information_schema.columns WHERE table_schema='public' GROUP BY table_name")
-            self.assertEqual(dict(c.fetchall()),{"users":5,"categories":2,"clubs":5,"memberships":6,"events":6,"event_registrations":5,"announcements":6,"attendance":3})
+            c.execute("SELECT table_name,count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name IN (SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname='public') GROUP BY table_name")
+            self.assertEqual(dict(c.fetchall()),{"users":5,"categories":2,"clubs":5,"memberships":6,"events":7,"event_registrations":5,"announcements":6,"attendance":3})
     def test_login_logout_hash(self):
         self.assertEqual(self.get("profile").status_code,302)
         self.contains(self.post("login",data={"email":self.student.email,"password":"bad"}),"Incorrect email or password")
@@ -199,7 +199,8 @@ class ScreenTests(unittest.TestCase):
                 html=self.get("manage_event_create",[self.club.pk]).content.decode()
                 self.assertIn('name="start_at"',html)
                 self.assertIn('name="end_at"',html)
-                self.assertNotIn('name="location"',html)
+                for field in ("location", "tags", "requirements"):
+                    self.assertIn(f'name="{field}"', html)
         self.login(self.student)
         self.redirect_ok(self.post("membership_apply",[self.club.pk]))
         self.contains(self.get("club_list"),"Pending")
