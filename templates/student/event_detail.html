@@ -11,9 +11,37 @@
       <dt>Capacity</dt><dd>{{ event.capacity }} people</dd>
     </dl>
   </section>
-  <aside class="panel">
-    <h2>Places</h2>
-    {% include "partials/seats.html" with item=event %}
-  </aside>
+  <div>
+    <aside class="panel">
+      <h2>Places</h2>
+      {% include "partials/seats.html" with item=event %}
+      <dl class="facts counts">
+        <dt>Confirmed</dt><dd>{{ event.confirmed }}</dd>
+        <dt>Cancelled</dt><dd>{{ event.cancelled }}</dd>
+        <dt>Attended</dt><dd>{{ event.attended }}</dd>
+      </dl>
+    </aside>
+    {% if current_user.role == "student" %}
+    <aside class="panel">
+      <h2>Your registration</h2>
+      {% if registration %}
+        <p>Status: {% include "partials/badge.html" with value=registration.status %}</p>
+        {% if registration.attended %}<p class="muted">You attended this event.</p>{% endif %}
+      {% else %}
+        <p class="muted">You are not registered for this event.</p>
+      {% endif %}
+      {% if event.can_register %}
+        <form method="post" action="{% url 'event_register' event.pk %}" data-once>{% csrf_token %}<button class="btn btn-primary btn-block" type="submit">{% if registration %}Register again{% else %}Register{% endif %}</button></form>
+      {% elif event.can_cancel %}
+        <form method="post" action="{% url 'registration_cancel' registration.pk %}" data-confirm="Cancel your registration for this event?" data-once>{% csrf_token %}<button class="btn btn-danger btn-block" type="submit">Cancel registration</button></form>
+      {% elif event.has_started %}
+        <p class="muted">This event has already started, so registration is closed.</p>
+      {% elif event.places_left <= 0 %}
+        <p class="muted">This event is full. You can register if a place becomes free.</p>
+      {% endif %}
+      <p class="small"><a href="{% url 'my_registrations' %}">View all my registrations</a></p>
+    </aside>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}

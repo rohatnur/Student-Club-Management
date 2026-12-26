@@ -1,0 +1,26 @@
+test_login_logout_hash (tests.integration.ScreenTests.test_login_logout_hash) ... ok
+test_csrf (tests.integration.ScreenTests.test_csrf) ... ok
+test_profile_password (tests.integration.ScreenTests.test_profile_password) ... ok
+test_forbidden (tests.integration.ScreenTests.test_forbidden) ... ok
+test_week2_navigation_and_scope (tests.integration.ScreenTests.test_week2_navigation_and_scope) ... ok
+test_latest_yasemin_frontend (tests.integration.ScreenTests.test_latest_yasemin_frontend)
+Check the new navigation, real schema fields, and every linked page. ... ok
+test_membership_application_scope (tests.integration.ScreenTests.test_membership_application_scope) ... ok
+test_club_crud (tests.integration.ScreenTests.test_club_crud) ... ok
+test_week3_student_registration (tests.week3.Week3Tests.test_week3_student_registration) ... ok
+test_week3_full_past_inactive (tests.week3.Week3Tests.test_week3_full_past_inactive) ... ok
+test_week3_management_scope_and_crud (tests.week3.Week3Tests.test_week3_management_scope_and_crud) ... ok
+test_week3_attendance_guard_and_counters (tests.week3.Week3Tests.test_week3_attendance_guard_and_counters) ... ok
+test_week3_announcement_crud_scope (tests.week3.Week3Tests.test_week3_announcement_crud_scope) ... ok
+test_week3_csrf_and_invalid_status (tests.week3.Week3Tests.test_week3_csrf_and_invalid_status) ... ok
+test_week4_attendance_crud_and_duplicate (tests.week4.Week4Tests.test_week4_attendance_crud_and_duplicate) ... ok
+test_week4_attendance_scope_and_student_history (tests.week4.Week4Tests.test_week4_attendance_scope_and_student_history) ... ok
+test_week4_attendance_validation (tests.week4.Week4Tests.test_week4_attendance_validation) ... ok
+test_week4_attendance_protects_registration_and_event (tests.week4.Week4Tests.test_week4_attendance_protects_registration_and_event) ... ok
+test_week4_reports_scope_and_filters (tests.week4.Week4Tests.test_week4_reports_scope_and_filters) ... ok
+test_week4_post_and_csrf (tests.week4.Week4Tests.test_week4_post_and_csrf) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 8.481s
+
+OK

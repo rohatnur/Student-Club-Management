@@ -8,7 +8,7 @@ routes = {}
 for c, route, name in re.findall(r'path\((C \+ |C(?=,))?(?:"([^"]*)")?, v\.\w+, name="(\w+)"', src):
     routes[name] = ((prefix if c else "") + route).count("<int:")
 
-root = pathlib.Path(__file__).resolve().parents[1] / "03_Source_Code" / "templates"
+root = pathlib.Path(__file__).resolve().parents[1] / "templates"
 errors, total = [], 0
 for f in root.rglob("*.html"):
     for name, args in re.findall(r"{% url '(\w+)'(.*?)%}", f.read_text(encoding="utf-8")):

@@ -81,10 +81,28 @@
     });
   });
 
-  // Confirmation before destructive actions (delete, withdraw, reject).
+  // Confirmation before destructive actions (delete, withdraw, reject, cancel).
   document.querySelectorAll("form[data-confirm]").forEach(function (form) {
     form.addEventListener("submit", function (event) {
       if (!window.confirm(form.getAttribute("data-confirm"))) event.preventDefault();
     });
+  });
+
+  // Week 3: one click, one request. A form marked data-once disables its buttons after the
+  // first submit, so a double click cannot send Register or Create twice. This runs after the
+  // checks above and does nothing when they stopped the submit. The buttons are disabled in a
+  // timer, because a disabled button is left out of the posted data (for example status=cancelled).
+  document.querySelectorAll("form[data-once]").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      if (event.defaultPrevented) return;
+      window.setTimeout(function () {
+        form.querySelectorAll("button[type=submit], button:not([type])").forEach(function (b) { b.disabled = true; });
+      }, 0);
+    });
+  });
+  // Back button: the page can come back from the browser cache with disabled buttons.
+  window.addEventListener("pageshow", function (event) {
+    if (!event.persisted) return;
+    document.querySelectorAll("form[data-once] button").forEach(function (b) { b.disabled = false; });
   });
 })();

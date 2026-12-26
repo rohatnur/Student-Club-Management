@@ -1,103 +1,115 @@
-# Student Club Management — Week 2, Sprint 1
+# Student Club Management — Final Integration (Week 1–5)
 
-CNG 311 — Database Systems and Applications
+CNG 311 — Database Systems and Applications  
+Berra Nur Demircioğlu (backend), Rohat Nur Uzan (database), Yasemin Yavuz (frontend)
 
-Django, PostgreSQL, HTML, CSS and JavaScript. The project uses the original
-eight database tables and supports CRUD for users, categories, clubs,
-memberships and events. Event registration, attendance, announcements and
-reports are planned for later sprints.
+Bu klasör, 26.12.2026 tarihinde paylaşılan dört GitHub ZIP'inden hazırlanan
+entegrasyon sürümüdür. Güncel GitHub sürümünü kullanmak için ekipçe onaylanmış main branch'ini seç.
 
-## 1. Database setup
+[English setup instructions](docs/README_EN.md)
+Django + PostgreSQL + HTML/CSS/JavaScript; mevcut 8 tablo ve 38 sütun korunur.
 
-Create a new, empty PostgreSQL database called `student_club_demo` in pgAdmin.
-Open its Query Tool and run `database/schema.sql`, followed by
-`database/seed.sql`. The two SQL files in the outer submission folder are
-identical to these files. Do not run the schema on a database with data you
-need to keep: it drops and recreates the project tables.
+## 1. Veritabanını hazırla
 
-Expected: 8 tables and 210 seed records. Do not load the seed twice into the
-same schema.
+pgAdmin'de üç yeni, boş veritabanı oluştur:
 
-## 2. Windows setup
+- `student_club_final_demo` — canlı demo (SQL dosyalarını burada çalıştır).
+- `student_club_final_regression_test` — otomatik Week 2–4 testleri.
+- `student_club_final_seed_test` — otomatik final/seed testleri.
 
-Open the project folder in VS Code. Run these commands in PowerShell using
-Python 3.12 or a compatible installed Python version:
+Bu isimlerde daha önce kullanılan bir veritabanı varsa yeni, farklı isimler kullan.
+Test veritabanlarının isimleri `_test` ile bitmeli.
+
+Sadece **student_club_final_demo** veritabanının Query Tool'unda önce
+`database/schema.sql`, ardından `database/seed.sql` dosyasının tamamını çalıştır.
+Beklenen: 8 tablo, toplam 210 başlangıç kaydı. `schema.sql` mevcut proje
+tablolarını siler ve yeniden oluşturur; asla ihtiyaç duyduğun veriler üzerinde
+çalıştırma. Test veritabanlarına schema veya seed yükleme: test komutları bunu
+kendileri yapar.
+
+## 2. Windows / VS Code
+
+ZIP'i çıkar, `manage.py` bulunan klasörü VS Code ile aç. Terminal → New Terminal.
 
 ```powershell
-py -3.12 -m venv .venv
+py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-If Python 3.12 is not installed but a compatible Python is available, use
-`py -m venv .venv`. If .env already exists, keep it instead of copying again.
+Eğer `.env` zaten varsa tekrar kopyalama. VS Code'da `.env` dosyasını aç:
+SECRET_KEY'e terminalde üretilen anahtarı, DB_PASSWORD'a kendi PostgreSQL
+parolanı yaz. DB_NAME'i `student_club_final_demo` yap. Yerel demo için
+`DEBUG=True`, `HTTPS=False`, `ALLOWED_HOSTS=localhost,127.0.0.1` kalsın.
+DB_USER, DB_HOST ve DB_PORT kendi PostgreSQL ortamına göre düzenlenir.
 
-In .env, set SECRET_KEY to the generated key and DB_PASSWORD to your local
-PostgreSQL password. Check DB_NAME, DB_USER, DB_HOST and DB_PORT.
-Do not run Django migrations or createsuperuser; the existing SQL schema
-and seed are used. Never commit .env.
+`.env` dosyasını ve gerçek parolaları paylaşma. Django migrate veya
+createsuperuser çalıştırma; modeller Rohat'ın mevcut SQL tablolarını kullanır.
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py check
 .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-Open http://127.0.0.1:8000.
+Tarayıcı: http://127.0.0.1:8000/
 
-If Windows blocks the psycopg binary module and PostgreSQL 18 is installed
-at the standard location, the official Python implementation can use the
-installed PostgreSQL client library. Run the following in the same terminal,
-then start the server again:
+## 3. Demo hesapları (sadece yerel test)
 
-```powershell
-$env:PSYCOPG_IMPL = "python"
-$env:Path = "C:\Program Files\PostgreSQL\18\bin;$env:Path"
-.\.venv\Scripts\python.exe -c "import psycopg; print(psycopg.pq.__impl__)"
-```
-
-Do not disable Windows security. If the installation path differs, use the
-actual PostgreSQL bin directory.
-
-## 3. Demo accounts
-
-| Role | Email | Password |
-|---|---|---|
-| Administrator | admin@example.com | Demo1234 |
-| Club officer | officer1@example.com | Demo1234 |
+| Rol | Email | Parola |
+| --- | --- | --- |
+| Admin | admin@example.com | Demo1234 |
+| Officer | officer1@example.com | Demo1234 |
 | Student | student1@example.com | Demo1234 |
 
-These accounts are for local demonstrations only. Passwords are stored as
-PBKDF2 hashes. This version is not configured for public deployment.
+Bu hesaplar yalnızca örnek veri içindir; gerçek kullanıcı hesabı değildir.
 
-## 4. Project structure
+## 4. Otomatik testler (yeni boş PostgreSQL veritabanlarında)
 
-- clubs/: models, forms, views, URLs, access checks and database operations.
-- config/: application settings and main URLs.
-- templates/ and static/ui/: interface and form feedback.
-- database/: schema, seed and SQL tests.
-- tests/: automated integration tests.
-- docs/TEST_RESULTS.txt: recorded automated test results for Sprint 1.
-
-Django ORM uses parameterized database operations. Write requests use POST,
-CSRF protection and server-side role checks. Validation and database errors
-are displayed as readable messages.
-
-## 5. Testing
-
-For repeatable automated tests, create two separate empty databases called
-student_club_core_test and student_club_seed_test. Do not load the schema or
-seed into them first.
+Runserver çalışıyorsa Ctrl+C ile durdur veya yeni terminal aç.
+Önceki test DB'lerini silmek zorunda değilsin: gerekiyorsa yeni isim kullan.
 
 ```powershell
-$env:DB_NAME = "student_club_core_test"
-.\.venv\Scripts\python.exe manage.py verify_sprint1
-$env:DB_NAME = "student_club_seed_test"
-.\.venv\Scripts\python.exe manage.py verify_seeded_sprint1
-Remove-Item Env:DB_NAME
+$env:DB_NAME = "student_club_final_regression_test"
+.\.venv\Scripts\python.exe manage.py verify_week4
+$env:DB_NAME = "student_club_final_seed_test"
+.\.venv\Scripts\python.exe manage.py verify_week5
+Remove-Item Env:DB_NAME -ErrorAction SilentlyContinue
 ```
 
-The scripts refuse to run against databases that already contain project
-tables. Use new empty test databases when repeating the tests.
-The updated package passed 14 integration tests and all 17 numbered SQL test sections on PostgreSQL 16.2. The official schema and seed were verified on two separate empty databases. See docs/TEST_RESULTS.txt for the full recorded results.
-The manual demonstration is documented separately in the Sprint 1 Demo Log.
+Beklenen: ilk komutta 32 test ve OK; ikinci komutta 210 kayıt, SQL kuralları,
+üç rol ve final iş akışı başarılı. Test komutları boş olmayan DB'yi reddeder.
+Tekrar çalıştırmak için yeni boş test DB gerekir. Temiz kurulumda testleri yeniden çalıştır.
+Entegrasyon testleri Windows üzerinde Berra tarafından başarılı olarak bildirildi; ham terminal çıktısı bu pakete eklenmedi.
+
+## 5. Dosyalar
+
+- `clubs/`, `config/`: Berra'nın son Django backend'i.
+- `database/`: Rohat'ın schema, seed, test ve rapor SQL dosyaları.
+- `templates/`, `static/ui/`: Week 2 temel arayüz + Yasemin'in Week 5 teslimi.
+- `tests/`: Week 2–5 testleri ve ilgili yönetim komutları.
+- `frontend_checks/`: son şablonların URL eşleşme kontrolü.
+- `docs/FINAL_INTEGRATION_TR.md`: birleştirme kararları ve bu sürümün doğrulama durumu.
+- `docs/FINAL_UI_TEST_RESULTS.txt`: geçici SQLite üzerinde 20 HTTP/arayüz kontrolü.
+- `docs/frontend/`: Yasemin'in tarihli teslim notları ve önceki demo ekran görüntüleri.
+  Bunlar bu birleşik ZIP'te yeni alınan görüntüler değildir.
+- `docs/TEST_RESULTS.txt`, `docs/04_Sprint1_Demo_Log.pdf`: önceki sprint kayıtları.
+
+## 6. GitHub branch yapısı
+
+- `main`: ekipçe onaylanan ortak ve çalıştırılabilir sürüm.
+- `backend`: Berra'nın backend çalışmaları ve commit geçmişi.
+- `database`: Rohat'ın SQL çalışmaları ve commit geçmişi.
+- `frontend`: Yasemin'in arayüz çalışmaları ve commit geçmişi.
+
+Yeni geliştirmeleri ortak main'in güncel sürümünden ayrı branch'te yap.
+Orijinal branch'leri silme. PR'larda kapsamı, testleri ve dosya değişikliklerini kontrol et.
+Gerçek .env, parola, .venv ve yerel runtime dosyalarını commit etme.
+
+## 7. Sonraki adım: Cloudflare
+
+Önce yerel PostgreSQL testlerini ve üç rolün tarayıcı akışını tamamla.
+Bu paket yerel çalışma için yapılandırılmıştır; henüz internetten erişime açma.
+Cloudflare Quick Tunnel aşamasında HTTPS/proxy, ALLOWED_HOSTS, CSRF origin
+ve statik dosya sunumu ayrıca kontrol edilecek. Herkese açık demo linkinde
+ortak demo parolalarıyla gerçek veri kullanılmamalı; erişim sınırlandırılmalı.

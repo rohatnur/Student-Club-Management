@@ -16,9 +16,10 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from .access import assigned_club_ids, require_roles, start_session
 from .errors import database_message
-from .forms import LoginForm, ProfileForm, UserForm, CategoryForm, ClubForm, OfficerClubForm, MembershipForm, EventForm
+from .forms import LoginForm, ProfileForm, UserForm, CategoryForm, ClubForm, OfficerClubForm, MembershipForm, EventForm, RegistrationCreateForm, RegistrationStatusForm, AnnouncementForm, AttendanceForm, ReportFilterForm
 from .models import User, Category, Club, Membership, Event, EventRegistration, Announcement, Attendance
-from .services import save_form, check_legacy_email, DUMMY_HASH
+from .services import save_form, check_legacy_email, DUMMY_HASH, change_registration, save_attendance, remove_attendance
+from .reports import build_reports, report_defaults
 
 MANAGERS = ("admin", "officer")
 
@@ -71,7 +72,7 @@ def event_rows(qs):
         cancelled_count=Count("eventregistration", filter=Q(eventregistration__status="cancelled")),
         attended_count=Count("eventregistration", filter=Q(eventregistration__status="confirmed", eventregistration__attendance__isnull=False)),
         total_count=Count("eventregistration"),
-    ).annotate(places_left=F("capacity")-F("confirmed_count"))
+    ).annotate(places_left=F("capacity")-F("confirmed_count"), confirmed=F("confirmed_count"), cancelled=F("cancelled_count"), attended=F("attended_count"))
 
 
 def decorate_event(e):
@@ -200,7 +201,7 @@ def club_detail(request, club_id):
     if club.status != "active" and not membership:
         from django.http import Http404
         raise Http404()
-    return render(request, "student/club_detail.html", {"club": club, "membership": membership})
+    return render(request, "student/club_detail.html", {"club": club, "membership": membership, "announcements": announcement_rows(club) if club.status == "active" else []})
 
 
 @require_roles("student")
@@ -484,16 +485,285 @@ def manage_event_form(request, club_id, event_id=None):
 @require_POST
 def manage_event_delete(request, club_id, event_id):
     club = club_scope(request, club_id)
-    return delete_row(request, event_in_club(club, event_id), "manage_events", club.pk)
 
+    try:
+        with transaction.atomic():
+            event = event_in_club(club, event_id, True)
+
+            if EventRegistration.objects.filter(event=event).exists():
+                raise ValidationError(
+                    "This record cannot be changed or deleted because related records exist."
+                )
+
+            event.delete()
+
+        messages.success(request, "Record deleted.")
+
+    except (ValidationError, IntegrityError) as exc:
+        messages.error(request, error_text(exc))
+
+    return redirect("manage_events", club.pk)
 
 @require_roles()
 def event_list(request):
     events = [decorate_event(e) for e in event_rows(Event.objects.filter(club__status="active", start_at__gt=timezone.now()))]
+    add_own_registration(request, events)
     return render(request, "student/event_list.html", {"events": events})
 
 
 @require_roles()
 def event_detail(request, event_id):
     event = decorate_event(get_object_or_404(event_rows(Event.objects.filter(club__status="active")), pk=event_id))
-    return render(request, "student/event_detail.html", {"event": event})
+    add_own_registration(request, [event])
+    return render(request, "student/event_detail.html", {"event": event, "registration": event.own_registration})
+
+
+# Week 3: event registrations
+def add_own_registration(request, events):
+    own = {}
+    if request.current_user.role == "student":
+        own = {r.event_id: r for r in EventRegistration.objects.filter(
+            user=request.current_user, event_id__in=[e.pk for e in events]
+        ).select_related("attendance")}
+    for event in events:
+        event.own_registration = own.get(event.pk)
+        record = event.own_registration
+        student = request.current_user.role == "student"
+        event.can_register = (student and not event.has_started and event.places_left > 0
+                              and (record is None or record.status == "cancelled")
+                              and not (record and hasattr(record, "attendance")))
+        event.can_cancel = (student and not event.has_started and record is not None
+                            and record.status == "confirmed" and not hasattr(record, "attendance"))
+
+
+def registration_rows(qs):
+    rows = qs.select_related("event", "event__club", "user", "attendance").order_by("-registered_at", "-registration_id")
+    for row in rows:
+        row.attended = hasattr(row, "attendance")
+        row.can_cancel = row.status == "confirmed" and not row.attended
+        row.can_confirm = (row.status == "cancelled" and not row.attended
+                           and row.event.start_at > timezone.now() and row.event.club.status == "active")
+        row.can_delete = not row.attended
+        row.student_can_cancel = row.can_cancel and row.event.start_at > timezone.now()
+    return rows
+
+
+@require_roles("student")
+def my_registrations(request):
+    return render(request, "student/registrations.html", {
+        "registrations": registration_rows(EventRegistration.objects.filter(user=request.current_user))
+    })
+
+
+@require_roles("student")
+@require_POST
+def event_register(request, event_id):
+    try:
+        change_registration(event_id, request.current_user.pk, "confirmed", student_action=True)
+        messages.success(request, "Registration confirmed.")
+    except (ValidationError, IntegrityError) as exc:
+        messages.error(request, error_text(exc))
+    return redirect("my_registrations")
+
+
+@require_roles("student")
+@require_POST
+def registration_cancel(request, registration_id):
+    row = get_object_or_404(EventRegistration, pk=registration_id, user=request.current_user)
+    try:
+        change_registration(row.event_id, request.current_user.pk, "cancelled",
+                            record_id=row.pk, student_action=True)
+        messages.success(request, "Registration cancelled.")
+    except (ValidationError, IntegrityError) as exc:
+        messages.error(request, error_text(exc))
+    return redirect("my_registrations")
+
+
+@require_roles(*MANAGERS)
+def manage_registrations(request, club_id, event_id):
+    club = club_scope(request, club_id)
+    event = decorate_event(get_object_or_404(event_rows(Event.objects.filter(club=club)), pk=event_id))
+    return render(request, "manage/registrations.html", {
+        "club": club, "event": event,
+        "registrations": registration_rows(EventRegistration.objects.filter(event=event)),
+        "students": User.objects.filter(role="student").defer("password_hash") if request.current_user.role == "admin" else [],
+    })
+
+
+@require_roles("admin")
+@require_POST
+def manage_registration_create(request, club_id, event_id):
+    club = club_scope(request, club_id)
+    event_in_club(club, event_id)
+    form = RegistrationCreateForm(request.POST)
+    if form.is_valid():
+        try:
+            change_registration(event_id, form.cleaned_data["user_id"].pk, "confirmed",
+                                club_id=club.pk, create_only=True)
+            messages.success(request, "Registration created.")
+        except (ValidationError, IntegrityError) as exc:
+            messages.error(request, error_text(exc))
+    else:
+        notify_errors(request, form)
+    return redirect("manage_registrations", club_id, event_id)
+
+
+@require_roles(*MANAGERS)
+@require_POST
+def manage_registration_update(request, club_id, event_id, registration_id):
+    club = club_scope(request, club_id)
+    row = get_object_or_404(EventRegistration, pk=registration_id, event_id=event_id, event__club=club)
+    form = RegistrationStatusForm(request.POST)
+    if form.is_valid():
+        try:
+            change_registration(event_id, row.user_id, form.cleaned_data["status"],
+                                club_id=club.pk, record_id=row.pk)
+            messages.success(request, "Registration updated.")
+        except (ValidationError, IntegrityError) as exc:
+            messages.error(request, error_text(exc))
+    else:
+        notify_errors(request, form)
+    return redirect("manage_registrations", club_id, event_id)
+
+
+@require_roles("admin")
+@require_POST
+def manage_registration_delete(request, club_id, event_id, registration_id):
+    club = club_scope(request, club_id)
+    row = get_object_or_404(EventRegistration, pk=registration_id, event_id=event_id, event__club=club)
+    try:
+        change_registration(event_id, row.user_id, "delete", club_id=club.pk, record_id=row.pk)
+        messages.success(request, "Registration deleted.")
+    except (ValidationError, IntegrityError) as exc:
+        messages.error(request, error_text(exc))
+    return redirect("manage_registrations", club_id, event_id)
+
+
+# Week 3: announcements
+def announcement_rows(club):
+    return Announcement.objects.filter(club=club).annotate(
+        author_name=F("author__name")).order_by("-published_at", "-announcement_id")
+
+
+@require_roles(*MANAGERS)
+def manage_announcements(request, club_id):
+    club = club_scope(request, club_id)
+    return render(request, "manage/announcements.html", {"club": club, "announcements": announcement_rows(club)})
+
+
+@require_roles(*MANAGERS)
+@require_http_methods(["GET", "POST"])
+def manage_announcement_form(request, club_id, announcement_id=None):
+    club = club_scope(request, club_id)
+    obj = get_object_or_404(Announcement, pk=announcement_id, club=club) if announcement_id is not None else None
+    form = AnnouncementForm(request.POST if request.method == "POST" else None,
+                            initial={"title": obj.title, "content": obj.content} if obj else {})
+    if request.method == "POST" and form.is_valid():
+        try:
+            with transaction.atomic():
+                if obj:
+                    locked = get_object_or_404(Announcement.objects.select_for_update(), pk=obj.pk, club=club)
+                    locked.title = form.cleaned_data["title"]
+                    locked.content = form.cleaned_data["content"]
+                    locked.save(update_fields=["title", "content"])
+                else:
+                    Announcement.objects.create(club=club, author=request.current_user, **form.cleaned_data)
+            messages.success(request, "Announcement saved.")
+            return redirect("manage_announcements", club_id)
+        except IntegrityError as exc:
+            form.add_error(None, error_text(exc))
+    return render(request, "manage/announcement_form.html", {
+        "club": club, "announcement": obj, "form": form, "is_new": obj is None, "errors": errors_of(form),
+    })
+
+
+@require_roles(*MANAGERS)
+@require_POST
+def manage_announcement_delete(request, club_id, announcement_id):
+    club = club_scope(request, club_id)
+    return delete_row(request, get_object_or_404(Announcement, pk=announcement_id, club=club),
+                      "manage_announcements", club_id)
+
+
+# Week 4: attendance and reports.
+@require_roles("student")
+@require_http_methods(["GET", "HEAD"])
+def my_attendance(request):
+    registrations = EventRegistration.objects.filter(
+        user=request.current_user, status="confirmed", event__end_at__lte=timezone.now()
+    ).select_related("event", "event__club", "attendance").order_by("-event__start_at", "-registration_id")
+    return render(request, "student/attendance.html", {"registrations": registrations})
+
+
+@require_roles(*MANAGERS)
+@require_http_methods(["GET", "HEAD"])
+def manage_attendance(request, club_id, event_id):
+    club = club_scope(request, club_id)
+    event = event_in_club(club, event_id)
+    registrations = registration_rows(EventRegistration.objects.filter(event=event))
+    finished = event.end_at <= timezone.now()
+    for row in registrations:
+        row.can_mark = finished and row.status == "confirmed"
+        row.attendance_time = (row.attendance.attended_at if row.attended else event.start_at)
+        row.attendance_input = row.attendance_time.strftime("%Y-%m-%dT%H:%M:%S")
+    return render(request, "manage/attendance.html", {
+        "club": club, "event": event, "registrations": registrations, "event_finished": finished,
+    })
+
+
+def attendance_save_view(request, club_id, event_id, registration_id, editing):
+    club = club_scope(request, club_id)
+    event_in_club(club, event_id)
+    # Validate object scope also on invalid form input.
+    get_object_or_404(EventRegistration, pk=registration_id, event_id=event_id)
+    form = AttendanceForm(request.POST)
+    if form.is_valid():
+        try:
+            save_attendance(club.pk, event_id, registration_id, form.cleaned_data["attended_at"], editing=editing)
+            messages.success(request, "Attendance updated." if editing else "Attendance recorded.")
+        except (ValidationError, IntegrityError) as exc:
+            messages.error(request, error_text(exc))
+    else:
+        notify_errors(request, form)
+    return redirect("manage_attendance", club_id, event_id)
+
+
+@require_roles(*MANAGERS)
+@require_POST
+def manage_attendance_create(request, club_id, event_id, registration_id):
+    return attendance_save_view(request, club_id, event_id, registration_id, editing=False)
+
+
+@require_roles(*MANAGERS)
+@require_POST
+def manage_attendance_update(request, club_id, event_id, registration_id):
+    return attendance_save_view(request, club_id, event_id, registration_id, editing=True)
+
+
+@require_roles(*MANAGERS)
+@require_POST
+def manage_attendance_delete(request, club_id, event_id, registration_id):
+    club = club_scope(request, club_id)
+    try:
+        remove_attendance(club.pk, event_id, registration_id)
+        messages.success(request, "Attendance removed.")
+    except (ValidationError, IntegrityError) as exc:
+        messages.error(request, error_text(exc))
+    return redirect("manage_attendance", club_id, event_id)
+
+
+@require_roles(*MANAGERS)
+@require_http_methods(["GET", "HEAD"])
+def reports(request):
+    defaults = report_defaults()
+    data = request.GET.copy()
+    for key, value in defaults.items():
+        if key not in data:
+            data[key] = value.isoformat()
+    form = ReportFilterForm(data)
+    results = {"r01": [], "r02": [], "r03": [], "r04": [], "r05": []}
+    valid = form.is_valid()
+    if valid:
+        results = build_reports(request.current_user, form.cleaned_data["start_date"],
+                                form.cleaned_data["end_date"], form.cleaned_data["category_id"])
+    return render(request, "manage/reports.html", {"filter_form": form, "reports_valid": valid, **results})

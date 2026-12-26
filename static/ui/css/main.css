@@ -168,3 +168,26 @@ h2:not(:first-child) { margin-top: 1.25rem; }
   .panel { padding: .8rem; }
   .facts { grid-template-columns: 1fr; gap: .2rem; }
 }
+
+/* WEEK 3 (FE-07, FE-08): event registrations and announcements. Added at the end; no earlier rule was changed. */
+.counters { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin: 0 0 1.25rem; }
+.counter { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .6rem .9rem; }
+.counter strong { display: block; font-size: 1.35rem; line-height: 1.25; }
+.counter span { color: var(--muted); font-size: .9rem; }
+.section-head { display: flex; flex-wrap: wrap; gap: .75rem 1rem; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.section-head h2 { margin: 0; }
+.announcements .announcement { padding: .9rem 0; border-top: 1px solid var(--line); }
+.announcements .announcement:first-of-type { border-top: 0; padding-top: 0; }
+.announcements .announcement:last-of-type { padding-bottom: 0; }
+.announcement h3 { margin: 0 0 .15rem; }
+.announcement p { margin: .3rem 0; }
+.announcement .body { overflow-wrap: anywhere; }
+.announcement .actions { margin-top: .6rem; }
+.ticket-action { margin: .6rem 0 0; }
+.counts { margin: .75rem 0 0; }
+.inline-form .field { margin-bottom: 0; }
+@media (max-width: 600px) { .table-wide { min-width: 640px; } .table-wide td { overflow-wrap: normal; } .table-wide td[data-label="Email"] { overflow-wrap: anywhere; } }
+
+/* WEEK 4 (FE-09, FE-10): report filter errors. Added at the end; no earlier rule was changed. */
+.filters .msg { flex-basis: 100%; margin: 0; }
+.panel + .msg { margin-top: 1.25rem; }

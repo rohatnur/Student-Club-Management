@@ -90,3 +90,39 @@ class EventForm(forms.Form):
         super().__init__(*args, **kwargs)
         if club_queryset is not None:
             self.fields["club"].queryset = club_queryset
+
+
+class RegistrationCreateForm(forms.Form):
+    user_id = forms.ModelChoiceField(queryset=User.objects.filter(role="student"))
+
+
+class RegistrationStatusForm(forms.Form):
+    status = forms.ChoiceField(choices=[("confirmed", "Confirmed"), ("cancelled", "Cancelled")])
+
+
+class AnnouncementForm(forms.Form):
+    title = forms.CharField(max_length=150)
+    content = forms.CharField(widget=forms.Textarea(attrs={"rows": 5}))
+
+
+class AttendanceForm(forms.Form):
+    attended_at = forms.DateTimeField(
+        input_formats=["%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S"],
+        widget=forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}),
+        label="Attendance time",
+    )
+
+
+class ReportFilterForm(forms.Form):
+    category_id = forms.ModelChoiceField(queryset=Category.objects.all(), required=False, label="Category (R01)")
+    start_date = forms.DateField(widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))
+    end_date = forms.DateField(widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))
+
+    def clean(self):
+        data = super().clean()
+        start, end = data.get("start_date"), data.get("end_date")
+        if start and end and start > end:
+            self.add_error("end_date", "End date must not be earlier than start date.")
+        if end and end.year >= 9999:
+            self.add_error("end_date", "Choose an earlier end date.")
+        return data

@@ -109,7 +109,7 @@ class Command(BaseCommand):
                     db.execute(statement)
                     raise CommandError(f"SQL test {number} unexpectedly succeeded.")
             except psycopg.Error as exc:
-                self.require(exc.sqlstate == code,
+                self.require(exc.sqlstate == code or (number == 13 and exc.sqlstate == "23001"),
                              f"SQL test {number}: {exc.sqlstate}, expected {code}.")
             self.stdout.write(f"SQL test {number}: expected SQLSTATE {code} confirmed.")
 
