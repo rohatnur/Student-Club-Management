@@ -1,0 +1,25 @@
+{% with page=request.resolver_match.url_name role=current_user.role %}
+<nav class="nav" aria-label="Main">
+  <ul>
+    {% if role == 'admin' %}
+    <li><a href="{% url 'user_list' %}" {% if page|slice:":5" == 'user_' %}aria-current="page"{% endif %}>Users</a></li>
+    <li><a href="{% url 'category_list' %}" {% if page|slice:":9" == 'category_' %}aria-current="page"{% endif %}>Categories</a></li>
+    <li><a href="{% url 'admin_club_list' %}" {% if page|slice:":11" == 'admin_club_' or page == 'manage_club_edit' or page == 'manage_members' or page|slice:":19" == 'manage_announcement' %}aria-current="page"{% endif %}>Clubs</a></li>
+    <li><a href="{% url 'membership_list' %}" {% if page|slice:":11" == 'membership_' %}aria-current="page"{% endif %}>Memberships</a></li>
+    <li><a href="{% url 'manage_event_index' %}" {% if page|slice:":12" == 'manage_event' or page|slice:":19" == 'manage_registration' or page|slice:":17" == 'manage_attendance' %}aria-current="page"{% endif %}>Events</a></li>
+    {% elif role == 'officer' %}
+    <li><a href="{% url 'my_clubs' %}" {% if page == 'my_clubs' or page == 'manage_club_edit' or page == 'manage_members' or page|slice:":19" == 'manage_announcement' %}aria-current="page"{% endif %}>My clubs</a></li>
+    <li><a href="{% url 'manage_event_index' %}" {% if page|slice:":12" == 'manage_event' or page|slice:":19" == 'manage_registration' or page|slice:":17" == 'manage_attendance' %}aria-current="page"{% endif %}>Manage events</a></li>
+    <li><a href="{% url 'club_list' %}" {% if page == 'club_list' or page == 'club_detail' %}aria-current="page"{% endif %}>Browse clubs</a></li>
+    {% else %}
+    <li><a href="{% url 'club_list' %}" {% if page == 'club_list' or page == 'club_detail' %}aria-current="page"{% endif %}>Clubs</a></li>
+    <li><a href="{% url 'my_registrations' %}" {% if page == 'my_registrations' %}aria-current="page"{% endif %}>My registrations</a></li>
+    <li><a href="{% url 'my_memberships' %}" {% if page == 'my_memberships' %}aria-current="page"{% endif %}>My memberships</a></li>
+    {% endif %}
+    <li><a href="{% url 'event_list' %}" {% if page == 'event_list' or page == 'event_detail' %}aria-current="page"{% endif %}>{% if role == 'student' %}Events{% else %}Upcoming events{% endif %}</a></li>
+    {% if role == 'student' %}<li><a href="{% url 'my_attendance' %}" {% if page == 'my_attendance' %}aria-current="page"{% endif %}>My attendance</a></li>
+    {% elif role == 'officer' or role == 'admin' %}<li><a href="{% url 'reports' %}" {% if page == 'reports' %}aria-current="page"{% endif %}>Reports</a></li>{% endif %}
+    <li><a href="{% url 'profile' %}" {% if page == 'profile' %}aria-current="page"{% endif %}>Profile</a></li>
+  </ul>
+</nav>
+{% endwith %}
