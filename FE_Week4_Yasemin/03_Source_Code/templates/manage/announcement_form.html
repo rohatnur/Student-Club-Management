@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}Create announcement{% else %}Edit announcement{% endif %}{% endblock %}
+{% block content %}
+{% include "partials/club_tabs.html" %}
+<section class="panel">
+  <h2>{% if is_new %}Create announcement{% else %}Edit announcement{% endif %}</h2>
+  <p class="hint">The author and the date are added automatically.</p>
+  <form data-validate class="form" method="post">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="msg msg-error" role="alert">{{ error }}</p>{% endfor %}
+    {% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}
+    <div class="field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<p class="hint">{{ field.help_text }}</p>{% endif %}
+      <p class="field-error" data-field="{{ field.name }}">{% for error in field.errors %}{{ error }} {% endfor %}</p>
+    </div>
+    {% endif %}{% endfor %}
+    <div class="actions"><button class="btn btn-primary" type="submit">{% if is_new %}Publish announcement{% else %}Save changes{% endif %}</button><a class="btn" href="{% url 'manage_announcements' club.pk %}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

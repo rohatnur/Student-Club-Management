@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reports</h1></div></div>
+<section class="panel">
+  <form method="get" class="filters">
+    {% for error in filter_form.non_field_errors %}<p class="msg msg-error grow" role="alert">{{ error }}</p>{% endfor %}
+    {% for field in filter_form %}
+    <div class="field grow">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">Apply filters</button>
+  </form>
+</section>
+{% if not reports_valid %}
+<p class="msg msg-error" role="alert">Reports are not shown. Please correct the filters above.</p>
+{% else %}
+<section class="panel">
+  <h2>R01: Approved members per club</h2>
+  <p class="hint">Uses the category filter.</p>
+  {% if r01 %}
+  <div class="table-wrap"><table class="table table-wide">
+    <thead><tr><th scope="col">Club</th><th scope="col">Category</th><th scope="col">Approved members</th></tr></thead>
+    <tbody>{% for row in r01 %}
+      <tr><td data-label="Club">{{ row.club }}</td><td data-label="Category">{{ row.category_name }}</td><td data-label="Approved members">{{ row.members }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">No results.</div>{% endif %}
+</section>
+<section class="panel">
+  <h2>R02: Available places at upcoming events</h2>
+  <p class="hint">All upcoming events in your scope; the filters do not apply.</p>
+  {% if r02 %}
+  <div class="table-wrap"><table class="table table-wide">
+    <thead><tr><th scope="col">Club</th><th scope="col">Event</th><th scope="col">Starts</th><th scope="col">Capacity</th><th scope="col">Confirmed</th><th scope="col">Places left</th></tr></thead>
+    <tbody>{% for row in r02 %}
+      <tr><td data-label="Club">{{ row.club_name }}</td><td data-label="Event">{{ row.title }}</td><td data-label="Starts">{{ row.start_at|date:"j M Y, H:i" }}</td><td data-label="Capacity">{{ row.capacity }}</td><td data-label="Confirmed">{{ row.confirmed }}</td><td data-label="Places left">{{ row.places_left }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">No results.</div>{% endif %}
+</section>
+<section class="panel">
+  <h2>R03: Student participation</h2>
+  <p class="hint">Uses the date filter.</p>
+  {% if r03 %}
+  <div class="table-wrap"><table class="table table-wide">
+    <thead><tr><th scope="col">Student</th><th scope="col">Attended events</th></tr></thead>
+    <tbody>{% for row in r03 %}
+      <tr><td data-label="Student">{{ row.name }}</td><td data-label="Attended events">{{ row.attended_events }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">No results.</div>{% endif %}
+</section>
+<section class="panel">
+  <h2>R04: Club activity</h2>
+  <p class="hint">Uses the date filter.</p>
+  {% if r04 %}
+  <div class="table-wrap"><table class="table table-wide">
+    <thead><tr><th scope="col">Club</th><th scope="col">Events</th></tr></thead>
+    <tbody>{% for row in r04 %}
+      <tr><td data-label="Club">{{ row.club }}</td><td data-label="Events">{{ row.event_count }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">No results.</div>{% endif %}
+</section>
+<section class="panel">
+  <h2>R05: Attendance rate</h2>
+  <p class="hint">All events in your scope; the filters do not apply.</p>
+  {% if r05 %}
+  <div class="table-wrap"><table class="table table-wide">
+    <thead><tr><th scope="col">Club</th><th scope="col">Event</th><th scope="col">Starts</th><th scope="col">Confirmed</th><th scope="col">Attended</th><th scope="col">Rate</th></tr></thead>
+    <tbody>{% for row in r05 %}
+      <tr><td data-label="Club">{{ row.club_name }}</td><td data-label="Event">{{ row.title }}</td><td data-label="Starts">{{ row.start_at|date:"j M Y, H:i" }}</td><td data-label="Confirmed">{{ row.confirmed }}</td><td data-label="Attended">{{ row.attended }}</td><td data-label="Rate">{% if row.attendance_rate is None %}N/A{% else %}{{ row.attendance_rate|floatformat:"2" }}%{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">No results.</div>{% endif %}
+</section>
+{% endif %}
+{% endblock %}
