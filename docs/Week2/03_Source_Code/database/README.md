@@ -14,20 +14,20 @@ schema.sql deletes and recreates the eight project tables. **Do not run it on a 
 3. Open and run seed.sql (all lines). Expected: COMMIT.
 4. Open tests.sql. Run sections 1–4 and check the SELECT results individually.
 5. Repeat steps 2–4 to verify the clean rebuild. Do not run seed twice without schema.
-6. Run negative tests 5–16 separately. For each test select only BEGIN and the INSERT/UPDATE/DELETE (not ROLLBACK), press F5; check the expected error. Then execute ROLLBACK separately. Run test 17 (CRUD) in its transaction and roll it back. Rerun sections 1–4; row counts should be unchanged.
+6. Run negative tests 5–16 separately. For each test select only BEGIN and the INSERT/UPDATE/DELETE (not ROLLBACK), press F5; check the expected error. Then execute ROLLBACK separately. Run tests 17 (CRUD) and 18 (cancellation and capacity) in their transactions and roll them back. Rerun sections 1–4; row counts should be unchanged.
 
 Expected data:
-| Table | Rows |
-|---|---:|
-| users | 25 |
-| categories | 15 |
-| clubs | 20 |
-| memberships | 40 |
-| events | 20 |
-| event_registrations | 40 |
-| announcements | 20 |
-| attendance | 30 |
-| Total | 210 |
+| Table               | Rows |
+|---------------------|-----:|
+| users               |   25 |
+| categories          |   15 |
+| clubs               |   20 |
+| memberships         |   40 |
+| events              |   20 |
+| event_registrations |   40 |
+| announcements       |   20 |
+| attendance          |   30 |
+| Total               |  210 |
 
 Expected constraints: 8 PK, 9 FK, 6 UNIQUE, 7 explicit CHECK, 6 extra FK indexes.
 The NOT NULL rules are separate. PK and UNIQUE indexes are automatic.
@@ -35,11 +35,14 @@ Serial values are assigned by PostgreSQL: seed assumes a fresh schema.
 
 ## Demo users (local test only)
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@example.com | Demo1234 |
-| Officer | officer1@example.com | Demo1234 |
-| Student | student1@example.com | Demo1234 |
+### Demo Accounts
+The following demo accounts are created by seed.sql.
+
+| Role    | Email                | Password   |
+|---------|----------------------|------------|
+| Admin   | admin@example.com    |  Demo1234  |
+| Officer | officer1@example.com |  Demo1234  |
+| Student | student1@example.com |  Demo1234  |
 
 Other seed users have the same demo password. These are not production passwords.
 The password_hash values use Django's PBKDF2-SHA256 format. Backend must use
@@ -77,6 +80,8 @@ The Week2_Teslim folder contains the two required SQL files under the teacher's 
 The database folder is for Git. Keep the root project README and merge setup instructions there.
 For Week 2 only schema.sql, seed.sql, tests.sql and README.md are included. Keep the later scripts in Rohat’s original archive.
 
-UI evidence cannot be created until Berra/Yasemin have working screens. In pgAdmin use SELECT * FROM users/categories/clubs/events/memberships (one table at a time), optionally filter by the ID of the row changed via UI. Capture actual before/after output and the UI constraint-error message. Do not expose password_hash in screenshots; use SELECT user_id, name, email, role FROM users.
+The existing Sprint 1 Demo Log contains the team’s UI and database evidence. For the instructor review, use demo_checks.sql to check changes in pgAdmin. In pgAdmin use SELECT * FROM users/categories/clubs/events/memberships (one table at a time), optionally filter by the ID of the row changed via UI. Capture actual before/after output and the UI constraint-error message. Do not expose password_hash in screenshots; use SELECT user_id, name, email, role FROM users.
 For the final package include app source or Git link, .env.example, README and real Demo Log/JAD notes from team. This database ZIP is not the entire group submission.
 
+
+For the database identity check and SQL demo, see ../docs/REVIEW_GUIDE.md.

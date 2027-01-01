@@ -120,3 +120,49 @@ class FinalSprintTests(ScreenTests):
                 FROM pg_roles WHERE rolname = current_user
             """)
             self.assertEqual(cur.fetchone(), (True, False, False, "Europe/Istanbul"))
+
+
+    def test_final_empty_invalid_inputs_do_not_persist(self):
+        from clubs.models import Category, User
+
+        self.login(self.admin)
+        missing = {"name": "", "email": "empty@test.example", "role": "student",
+                   "password": "Demo-only!Test2026"}
+        self.contains(self.post("user_create", data=missing), "This field is required.")
+        self.assertFalse(User.objects.filter(email=missing["email"]).exists())
+        self.contains(self.post("category_create", data={"name": "   "}, follow=True),
+                      "This field is required.")
+        self.assertFalse(Category.objects.filter(name="").exists())
+        self.login(self.officer)
+        original = Event.objects.count()
+        for value in ("", "not a number", "2147483648", "0"):
+            data = self.event_data()
+            data["capacity"] = value
+            response = self.post("manage_event_create", [self.club.pk], data)
+            self.ok(response)
+            self.assertEqual(Event.objects.count(), original)
+        data = self.event_data()
+        data["title"] = ""
+        self.contains(self.post("manage_event_create", [self.club.pk], data),
+                      "This field is required.")
+        self.assertEqual(Event.objects.count(), original)
+
+    def test_final_membership_decision_only_changes_scoped_member(self):
+        from clubs.models import Membership
+
+        officer = Membership.objects.get(user=self.officer, club=self.club)
+        outside = Membership.objects.create(user=self.other, club=self.outside, status="approved")
+        member = Membership.objects.create(user=self.student, club=self.club, status="approved")
+        self.login(self.officer)
+        self.assertEqual(self.post("manage_membership_decide", [self.club.pk, officer.pk],
+                                   {"status": "withdrawn"}).status_code, 404)
+        self.assertEqual(self.post("manage_membership_decide", [self.club.pk, outside.pk],
+                                   {"status": "withdrawn"}).status_code, 404)
+        self.redirect_ok(self.post("manage_membership_decide", [self.club.pk, member.pk],
+                                   {"status": "withdrawn", "membership_role": "officer",
+                                    "club_id": self.outside.pk, "user_id": self.other.pk}))
+        for row in (officer, outside, member):
+            row.refresh_from_db()
+        self.assertEqual((officer.status, outside.status), ("approved", "approved"))
+        self.assertEqual((member.status, member.membership_role, member.user_id, member.club_id),
+                         ("withdrawn", "member", self.student.pk, self.club.pk))

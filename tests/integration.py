@@ -204,3 +204,117 @@ class ScreenTests(unittest.TestCase):
         self.login(self.student)
         self.redirect_ok(self.post("membership_apply",[self.club.pk]))
         self.contains(self.get("club_list"),"Pending")
+
+    def test_user_name_validation_create_edit(self):
+        self.login(self.admin)
+        data = {"name": "Çağla Öztürk", "email": "name-rule@test.example",
+                "role": "student", "password": PASSWORD}
+        for invalid in ("O'Connor", "O’Connor", 'Arda"Çelik', "Arda42", "Arda; DROP", "Arda\tÇelik", "Arda<Çelik"):
+            self.contains(self.post("user_create", data={**data, "name": invalid}),
+                          "Full name must contain only letters and spaces.")
+            self.assertFalse(User.objects.filter(email=data["email"]).exists())
+        self.redirect_ok(self.post("user_create", data=data))
+        user = User.objects.get(email=data["email"])
+        self.assertEqual(user.name, "Çağla Öztürk")
+        self.contains(self.post("user_edit", [user.pk], {**data, "name": "Arda'Çelik", "password": ""}),
+                      "Full name must contain only letters and spaces.")
+        user.refresh_from_db()
+        self.assertEqual(user.name, "Çağla Öztürk")
+        self.redirect_ok(self.post("user_edit", [user.pk], {**data, "name": "İpek Yılmaz", "password": ""}))
+        user.refresh_from_db()
+        self.assertEqual(user.name, "İpek Yılmaz")
+
+    def test_profile_name_and_overposted_identity(self):
+        self.login(self.student)
+        original_name = self.student.name
+        data = {"name": "Ali'Veli", "email": self.student.email, "current_password": PASSWORD}
+        self.contains(self.post("profile", data=data), "Full name must contain only letters and spaces.")
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.name, original_name)
+        other_name = self.other.name
+        self.redirect_ok(self.post("profile", data={**data, "name": "Şule Çelik",
+                         "role": "admin", "user_id": self.other.pk, "password_hash": "forged"}))
+        self.student.refresh_from_db()
+        self.other.refresh_from_db()
+        self.assertEqual((self.student.name, self.student.role, self.student.password_hash),
+                         ("Şule Çelik", "student", HASH))
+        self.assertEqual(self.other.name, other_name)
+
+    def test_admin_routes_deny_non_admins(self):
+        membership = Membership.objects.create(user=self.other, club=self.outside)
+        protected = [
+            ("user_list", []), ("user_create", []), ("user_edit", [self.other.pk]),
+            ("user_delete", [self.other.pk]), ("category_list", []), ("category_create", []),
+            ("category_update", [self.cat.pk]), ("category_delete", [self.cat.pk]),
+            ("admin_club_list", []), ("admin_club_create", []),
+            ("admin_club_edit", [self.outside.pk]), ("admin_club_delete", [self.outside.pk]),
+            ("membership_list", []), ("membership_create", []),
+            ("membership_update", [membership.pk]), ("membership_delete", [membership.pk]),
+        ]
+        for actor in (self.student, self.officer):
+            self.login(actor)
+            for name, args in protected:
+                with self.subTest(role=actor.role, route=name):
+                    self.assertEqual(self.get(name, args).status_code, 403)
+                    self.assertEqual(self.post(name, args, {"role": "admin", "name": "Forged"}).status_code, 403)
+        self.assertTrue(User.objects.filter(pk=self.other.pk).exists())
+        self.assertTrue(Club.objects.filter(pk=self.outside.pk).exists())
+        self.cat.refresh_from_db()
+        self.assertEqual(self.cat.name, "Technology")
+        membership.refresh_from_db()
+        self.assertEqual((membership.user_id, membership.club_id, membership.status),
+                         (self.other.pk, self.outside.pk, "pending"))
+
+    def test_officer_scope_and_overposted_fields(self):
+        outside_event = self.make_event(self.outside)
+        outside_member = Membership.objects.create(user=self.other, club=self.outside)
+        self.login(self.officer)
+        self.assertEqual(self.get("manage_club_edit", [self.outside.pk]).status_code, 404)
+        self.assertEqual(self.post("manage_club_edit", [self.outside.pk], {"name": "Forged"}).status_code, 404)
+        self.assertEqual(self.post("manage_event_create", [self.outside.pk], self.event_data()).status_code, 404)
+        self.assertEqual(self.post("manage_event_edit", [self.club.pk, outside_event.pk], self.event_data()).status_code, 404)
+        self.assertEqual(self.post("manage_event_delete", [self.club.pk, outside_event.pk]).status_code, 404)
+        self.assertEqual(self.post("manage_membership_decide", [self.club.pk, outside_member.pk], {"status": "approved"}).status_code, 404)
+        original_category = self.club.category_id
+        other_category = Category.objects.create(name="Other Category")
+        self.redirect_ok(self.post("manage_club_edit", [self.club.pk],
+                       {"name": self.club.name, "description": "Allowed edit", "category": other_category.pk,
+                        "category_id": other_category.pk, "status": "inactive"}))
+        self.club.refresh_from_db()
+        self.assertEqual((self.club.description, self.club.category_id, self.club.status),
+                         ("Allowed edit", original_category, "active"))
+        self.redirect_ok(self.post("manage_event_create", [self.club.pk],
+                        {**self.event_data(), "club": self.outside.pk, "club_id": self.outside.pk}))
+        self.assertEqual(Event.objects.get(title="New Tutorial").club_id, self.club.pk)
+        outside_member.refresh_from_db()
+        self.assertEqual(outside_member.status, "pending")
+        self.assertTrue(Event.objects.filter(pk=outside_event.pk).exists())
+        # Revoking approval takes effect on the next request, even for an existing session.
+        Membership.objects.filter(user=self.officer, club=self.club).update(status="rejected")
+        self.assertEqual(self.get("manage_events", [self.club.pk]).status_code, 404)
+        self.assertEqual(self.post("manage_event_create", [self.club.pk], self.event_data()).status_code, 404)
+
+    def test_role_and_membership_tampering(self):
+        self.login(self.student)
+        self.redirect_ok(self.post("membership_apply", [self.club.pk],
+                        {"user_id": self.other.pk, "membership_role": "officer", "status": "approved"}))
+        member = Membership.objects.get(user=self.student, club=self.club)
+        self.assertEqual((member.membership_role, member.status), ("member", "pending"))
+        self.assertFalse(Membership.objects.filter(user=self.other, club=self.club).exists())
+        self.assertEqual(self.post("manage_membership_decide", [self.club.pk, member.pk], {"status": "approved"}).status_code, 403)
+        self.login(self.admin)
+        self.contains(self.post("user_edit", [self.admin.pk], {"name": self.admin.name,
+                     "email": self.admin.email, "password": "", "role": "student"}),
+                     "You cannot change your own role here.")
+        self.contains(self.post("user_edit", [self.officer.pk], {"name": self.officer.name,
+                     "email": self.officer.email, "password": "", "role": "student"}),
+                     "Remove this user&#x27;s officer assignments")
+        self.redirect_ok(self.post("membership_update", [member.pk], {"user_id": self.other.pk,
+                        "club_id": self.outside.pk, "membership_role": "member", "status": "approved"}))
+        member.refresh_from_db()
+        self.assertEqual((member.user_id, member.club_id, member.status),
+                         (self.student.pk, self.club.pk, "approved"))
+        self.admin.refresh_from_db()
+        self.officer.refresh_from_db()
+        self.assertEqual((self.admin.role, self.officer.role), ("admin", "officer"))
+

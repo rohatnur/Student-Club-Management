@@ -67,7 +67,7 @@ class Command(BaseCommand):
                 source, re.M | re.S
             )
         }
-        self.require(set(sections) == set(range(1, 18)), "Expected SQL test sections 1-17.")
+        self.require(set(sections) == set(range(1, 19)), "Expected SQL test sections 1-18.")
 
         def select_results(number):
             return [db.execute(statement).fetchall()
@@ -124,6 +124,21 @@ class Command(BaseCommand):
                          len(outputs[1]) == 1 and outputs[2] == [],
                          "SQL test 17 CRUD failed.")
         self.stdout.write("SQL test 17: create/read/update/delete passed and rolled back.")
+        last = sections[18].split("BEGIN;", 1)[1].rsplit("ROLLBACK;", 1)[0]
+        with db.transaction(force_rollback=True):
+            outputs = []
+            for statement in sqlparse.split(last):
+                result = db.execute(statement)
+                if result.description:
+                    outputs.append(result.fetchall())
+            self.require(len(outputs) == 2 and all(len(rows) == 1 for rows in outputs),
+                         "SQL test 18 must show one event before and after cancellation.")
+            before, after = outputs[0][0], outputs[1][0]
+            self.require(before[:2] == after[:2] and after[2:] ==
+                         (before[2] - 1, before[3] + 1, before[4] + 1),
+                         "Cancellation did not free exactly one place.")
+        self.stdout.write("SQL test 18: cancellation freed one place and rolled back.")
+
 
     def check_ui(self, db):
         def login(email, page):

@@ -284,7 +284,8 @@ def manage_membership_decide(request, club_id, membership_id):
         raise PermissionDenied()
     row = get_object_or_404(Membership, pk=membership_id, club=club, membership_role="member")
     expected = "approved" if status == "withdrawn" else "pending"
-    changed = Membership.objects.filter(pk=row.pk, status=expected).update(status=status)
+    changed = Membership.objects.filter(pk=row.pk, club=club, membership_role="member",
+                                        status=expected).update(status=status)
     if status == "withdrawn":
         text = "Member removed." if changed else "This person is no longer an approved member."
     else:

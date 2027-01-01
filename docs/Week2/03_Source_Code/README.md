@@ -16,7 +16,8 @@ identical to these files. Do not run the schema on a database with data you
 need to keep: it drops and recreates the project tables.
 
 Expected: 8 tables and 210 seed records. Do not load the seed twice into the
-same schema.
+same schema. The Week 2 project uses the original SQL seed script, which
+satisfies the seeding requirement. See docs/REVIEW_GUIDE.md.
 
 ## 2. Windows setup
 
@@ -35,6 +36,9 @@ If Python 3.12 is not installed but a compatible Python is available, use
 
 In .env, set SECRET_KEY to the generated key and DB_PASSWORD to your local
 PostgreSQL password. Check DB_NAME, DB_USER, DB_HOST and DB_PORT.
+DB_NAME is a variable key; set its value to the exact database name created
+in pgAdmin. Run `manage.py db_identity` to confirm the actual database,
+user, host and port without exposing the password.
 Do not run Django migrations or createsuperuser; the existing SQL schema
 and seed are used. Never commit .env.
 
@@ -99,5 +103,10 @@ Remove-Item Env:DB_NAME
 
 The scripts refuse to run against databases that already contain project
 tables. Use new empty test databases when repeating the tests.
-The updated package passed 14 integration tests and all 17 numbered SQL test sections on PostgreSQL 16.2. The official schema and seed were verified on two separate empty databases. See docs/TEST_RESULTS.txt for the full recorded results.
+The follow-up verification covers 19 integration tests, including five additional name/permission checks, and SQL sections 1–18 on separate fresh databases. See docs/REVIEW_TEST_RESULTS.txt for the latest actual results and docs/REVIEW_GUIDE.md for the instructor demo.
 The manual demonstration is documented separately in the Sprint 1 Demo Log.
+
+## Instructor follow-up review
+
+See docs/REVIEW_GUIDE.md for Q1–Q6 and database/demo_checks.sql for read-only
+pgAdmin verification. See docs/REVIEW_TEST_RESULTS.txt for the new run.

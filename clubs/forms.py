@@ -1,3 +1,5 @@
+from unicodedata import normalize
+
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
@@ -15,6 +17,13 @@ class ProfileForm(forms.Form):
     email = forms.EmailField(max_length=254)
     password = forms.CharField(label="New password (optional)", max_length=128,
                                strip=False, required=False, widget=forms.PasswordInput)
+
+    def clean_name(self):
+        name = normalize("NFC", self.cleaned_data["name"])
+        # Project rule: full names contain only letters and spaces.
+        if not all(char.isalpha() or char == " " for char in name):
+            raise forms.ValidationError("Full name must contain only letters and spaces.")
+        return name
 
     def clean_email(self):
         return self.cleaned_data["email"].strip().lower()

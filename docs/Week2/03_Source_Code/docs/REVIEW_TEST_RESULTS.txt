@@ -1,0 +1,197 @@
+Week 2 backend follow-up verification - SQL-only seeding
+Isolated PostgreSQL 16.2 instance at 127.0.0.1:55468 (UTF-8, password authentication). No live or final database used.
+Passwords and Django secret key are omitted.
+
+=== Schema build (fresh-table DROP notices are normal) ===
+BEGIN
+psql:database/schema.sql:3: NOTICE:  table "attendance" does not exist, skipping
+DROP TABLE
+psql:database/schema.sql:4: NOTICE:  table "announcements" does not exist, skipping
+DROP TABLE
+psql:database/schema.sql:5: NOTICE:  table "event_registrations" does not exist, skipping
+DROP TABLE
+psql:database/schema.sql:6: NOTICE:  table "events" does not exist, skipping
+DROP TABLE
+psql:database/schema.sql:7: NOTICE:  table "memberships" does not exist, skipping
+DROP TABLE
+psql:database/schema.sql:8: NOTICE:  table "clubs" does not exist, skipping
+DROP TABLE
+psql:database/schema.sql:9: NOTICE:  table "categories" does not exist, skipping
+DROP TABLE
+psql:database/schema.sql:10: NOTICE:  table "users" does not exist, skipping
+DROP TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+COMMIT
+
+
+=== Original seed.sql execution ===
+BEGIN
+INSERT 0 25
+INSERT 0 15
+INSERT 0 20
+INSERT 0 40
+INSERT 0 20
+INSERT 0 40
+INSERT 0 20
+INSERT 0 30
+COMMIT
+
+
+=== Connection identity ===
+Configured DB_HOST: 127.0.0.1
+Configured DB_PORT: 55468
+Configured DB_NAME: student_club_week2_review
+Configured DB_USER: postgres
+DB_PASSWORD: not displayed
+Actual current_database(): student_club_week2_review
+Actual current_user: postgres
+Actual server address: 127.0.0.1/32
+Actual server port: 55468
+Database connection verified: DB_NAME matches current_database().
+
+
+=== 19 core integration tests and committed round trip ===
+PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
+test_admin_membership_crud (tests.integration.ScreenTests.test_admin_membership_crud)
+ ... 
+ok
+
+test_admin_routes_deny_non_admins (tests.integration.ScreenTests.test_admin_routes_deny_non_admins)
+ ... 
+ok
+
+test_category_crud_injection_fk (tests.integration.ScreenTests.test_category_crud_injection_fk)
+ ... 
+ok
+
+test_club_crud (tests.integration.ScreenTests.test_club_crud)
+ ... 
+ok
+
+test_csrf (tests.integration.ScreenTests.test_csrf)
+ ... 
+ok
+
+test_event_crud_db_checks (tests.integration.ScreenTests.test_event_crud_db_checks)
+ ... 
+ok
+
+test_forbidden (tests.integration.ScreenTests.test_forbidden)
+ ... 
+ok
+
+test_latest_yasemin_frontend (tests.integration.ScreenTests.test_latest_yasemin_frontend)
+Check the new navigation, real schema fields, and every linked page.
+ ... 
+ok
+
+test_login_logout_hash (tests.integration.ScreenTests.test_login_logout_hash)
+ ... 
+ok
+
+test_membership_application_scope (tests.integration.ScreenTests.test_membership_application_scope)
+ ... 
+ok
+
+test_officer_scope_and_overposted_fields (tests.integration.ScreenTests.test_officer_scope_and_overposted_fields)
+ ... 
+ok
+
+test_profile_name_and_overposted_identity (tests.integration.ScreenTests.test_profile_name_and_overposted_identity)
+ ... 
+ok
+
+test_profile_password (tests.integration.ScreenTests.test_profile_password)
+ ... 
+ok
+
+test_role_and_membership_tampering (tests.integration.ScreenTests.test_role_and_membership_tampering)
+ ... 
+ok
+
+test_schema (tests.integration.ScreenTests.test_schema)
+ ... 
+ok
+
+test_seeded_event_capacity_and_delete_guard (tests.integration.ScreenTests.test_seeded_event_capacity_and_delete_guard)
+ ... 
+ok
+
+test_user_crud_unique (tests.integration.ScreenTests.test_user_crud_unique)
+ ... 
+ok
+
+test_user_name_validation_create_edit (tests.integration.ScreenTests.test_user_name_validation_create_edit)
+ ... 
+ok
+
+test_week2_navigation_and_scope (tests.integration.ScreenTests.test_week2_navigation_and_scope)
+ ... 
+ok
+
+
+----------------------------------------------------------------------
+
+Ran 19 tests in 6.581s
+
+
+OK
+
+Independent connection INSERT verified: id=22, name=Committed Round Trip
+Independent connection UPDATE verified: id=22, name=Updated Round Trip
+Independent connection DELETE verified: id=22, row count=0
+All Sprint 1 checks and committed round-trip passed.
+
+
+=== Original SQL seed test and 18 database sections ===
+PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
+Rows: users=25, categories=15, clubs=20, memberships=40, events=20, event_registrations=40, announcements=20, attendance=30; total=210
+SQL sections 1-4 passed: counts, capacity, attendance and officer roles.
+SQL test 5: expected SQLSTATE 23505 confirmed.
+SQL test 6: expected SQLSTATE 23505 confirmed.
+SQL test 7: expected SQLSTATE 23505 confirmed.
+SQL test 8: expected SQLSTATE 23505 confirmed.
+SQL test 9: expected SQLSTATE 23514 confirmed.
+SQL test 10: expected SQLSTATE 23514 confirmed.
+SQL test 11: expected SQLSTATE 23514 confirmed.
+SQL test 12: expected SQLSTATE 23503 confirmed.
+SQL test 13: expected SQLSTATE 23503 confirmed.
+SQL test 14: expected SQLSTATE 23514 confirmed.
+SQL test 15: expected SQLSTATE 23514 confirmed.
+SQL test 16: expected SQLSTATE 23514 confirmed.
+SQL test 17: create/read/update/delete passed and rolled back.
+SQL test 18: cancellation freed one place and rolled back.
+All 25 seed password hashes verified with Django.
+Seed login and role dashboard passed: admin@example.com
+Seed login and role dashboard passed: officer1@example.com
+Seed login and role dashboard passed: student1@example.com
+Seeded M:N HTTP workflow: student1 -> Music Club -> officer1 approval -> admin delete; independent SQL verified every write.
+Seeded admin duplicate-email HTTP test passed.
+Rows: users=25, categories=15, clubs=20, memberships=40, events=20, event_registrations=40, announcements=20, attendance=30; total=210
+Official schema + seed + DB rules + seeded HTTP workflows passed.
+
+
+=== HTTP client (CSRF enforced), actual responses and independent SQL after SQL seeding ===
+Admin POST /admin/users/new/ (name: Arda'Çelik)
+HTTP 200; page message: Full name must contain only letters and spaces.
+Independent SQL: matching users = 0
+Student GET /admin/users/ -> HTTP 403 (Access denied)
+Student POST /admin/categories/new/ -> HTTP 403; SQL rows = 0
+Officer GET assigned club (id 9) -> HTTP 200
+Officer POST unassigned club (id 16) -> HTTP 404; name unchanged
+Admin category POST INSERT: independent SELECT -> (16, 'Week Two Review Category')
+Admin category POST UPDATE: independent SELECT -> (16, 'Week Two Reviewed Category')
+Admin category POST DELETE: independent SELECT -> row count 0
