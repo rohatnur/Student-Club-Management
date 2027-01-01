@@ -199,3 +199,45 @@ SELECT * FROM categories
 WHERE name = 'New Category';
 
 ROLLBACK;
+
+-- 18. Cancellation and capacity check
+
+BEGIN;
+
+-- Before cancellation
+SELECT e.event_id,
+       e.capacity,
+       COUNT(r.registration_id) FILTER
+           (WHERE r.status = 'confirmed') AS confirmed,
+       COUNT(r.registration_id) FILTER
+           (WHERE r.status = 'cancelled') AS cancelled,
+       e.capacity - COUNT(r.registration_id) FILTER
+           (WHERE r.status = 'confirmed') AS places_left
+FROM events e
+LEFT JOIN event_registrations r
+ON e.event_id = r.event_id
+WHERE e.event_id = 16
+GROUP BY e.event_id, e.capacity;
+
+-- Cancel one registration
+UPDATE event_registrations
+SET status = 'cancelled'
+WHERE event_id = 16
+AND user_id = 18;
+
+-- After cancellation
+SELECT e.event_id,
+       e.capacity,
+       COUNT(r.registration_id) FILTER
+           (WHERE r.status = 'confirmed') AS confirmed,
+       COUNT(r.registration_id) FILTER
+           (WHERE r.status = 'cancelled') AS cancelled,
+       e.capacity - COUNT(r.registration_id) FILTER
+           (WHERE r.status = 'confirmed') AS places_left
+FROM events e
+LEFT JOIN event_registrations r
+ON e.event_id = r.event_id
+WHERE e.event_id = 16
+GROUP BY e.event_id, e.capacity;
+
+ROLLBACK;

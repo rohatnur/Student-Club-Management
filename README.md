@@ -46,6 +46,15 @@ Kurulum başarılı olduğunda:
 
 Tarayıcıdan http://127.0.0.1:8000/ adresini açın. Kapatmak için terminalde Ctrl+C.
 
+Bağlantı kontrolü için (salt okunur, parola göstermez):
+
+```powershell
+.\.venv\Scripts\python.exe manage.py db_identity
+```
+
+Bu komut .env üzerinden okunan DB_NAME ile PostgreSQL current_database()
+sonucunu karşılaştırır.
+
 Bir sonraki çalıştırmada yalnızca runserver komutunu kullanın.
 Setup tekrar yapılmaz. Ortam değişkenleri önceki Week 5 testlerinden bir terminalde
 kalabildiği için yeni terminal açılması önerilir.
@@ -82,7 +91,9 @@ Student_Club_Management_Final/
   .env.example
 ```
 
-Üç ekibin uygulama kaynakları birebir korunmuştur; SQL dosyaları database/,
+Üç ekipten birleştirilen projede SQL ve frontend kaynakları korunmuştur;
+son backend kontrolünde isim validasyonu, üyelik güncelleme kapsamı ve testler
+güncellendi. SQL dosyaları database/,
 DuckDB kaynağı analytics/ klasörüne taşınmıştır. Eski paketlerdeki üç README ve
 test kanıtları ayrı ayrı korunmuştur; önceki test sonuçlarında belirtilen hata
 ve durumlar tarihsel kayıtlardır. Bu sürümün ortak doğrulama sonucu:
@@ -112,7 +123,14 @@ session ile yapılacak manuel DB testi içindir; normal kurulumun parçası değ
 
 ## 5. Git ve deployment
 
-Bu ZIP local entegrasyon sürümüdür. GitHub'a veya Cloudflare'a henüz yüklenmedi.
-.env, .venv, .runtime, __pycache__, analytics/snapshots ve gerçek parolalar
-Git'e/ZIP'e eklenmemelidir. Cloudflare çalışması ayrı yapılacaktır; local sunucunun
-DEBUG=True ve ortak demo şifreleri ile internet üzerinde yayınlanması uygun değildir.
+Bu ZIP, GitHub main branch'inin 606fa43 commit'i üzerinden hazırlanmış güncelleme
+adaydır. Önce ayrı bir branch'te kontrol edin ve ekibin onayı ile main'e birleştirin.
+Render'ın mevcut web servisi, ortam değişkenleri, build/start komutları ve database
+değişmeden kalır. Bu değişiklik için yeni migration, schema veya seed çalıştırmak
+gerekmez. Canlı Render DB üzerinde setup_local.py, schema.sql, seed.sql, verify_final
+çalıştırmayın. .env, .venv, .runtime, __pycache__, analytics/snapshots ve gerçek
+parolalar Git'e/ZIP'e eklenmemelidir. Public kullanımda demo parolaları değiştirilir.
+
+Son backend kontrolünde 46/46 otomatik PostgreSQL/HTTP testi ve seeded Week 5
+iş akışı başarılı oldu. Kanıtlar: docs/FINAL_BACKEND_REVIEW_TEST_RESULTS.txt.
+Güncellenmiş Week 2 sürümü yalnızca docs/Week2/ klasöründedir; kökteki uygulama finaldir.

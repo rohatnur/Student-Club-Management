@@ -134,6 +134,7 @@ def logout(request):
 def profile(request):
     user = request.current_user
     values = {"name": user.name, "email": user.email, "role": user.role}
+    errors = {}
     if request.method == "POST":
         form = ProfileForm(request.POST)
         if form.is_valid():
@@ -152,9 +153,11 @@ def profile(request):
                 messages.success(request, "Profile updated.")
                 return redirect("profile")
         else:
-            notify_errors(request, form)
+            errors = errors_of(form)
+            if "password" in errors:
+                messages.error(request, errors.pop("password"))
         values.update(name=request.POST.get("name", ""), email=request.POST.get("email", ""))
-    return render(request, "account/profile.html", {"profile": values})
+    return render(request, "account/profile.html", {"profile": values, "errors": errors})
 
 
 @require_roles()
@@ -281,7 +284,8 @@ def manage_membership_decide(request, club_id, membership_id):
     if status not in ("approved", "rejected"):
         raise PermissionDenied()
     row = get_object_or_404(Membership, pk=membership_id, club=club, membership_role="member")
-    changed = Membership.objects.filter(pk=row.pk, status="pending").update(status=status)
+    changed = Membership.objects.filter(pk=row.pk, club=club, membership_role="member",
+                                        status="pending").update(status=status)
     (messages.success if changed else messages.error)(request, "Application updated." if changed else "Application is no longer pending.")
     return redirect("manage_members", club_id)
 
